@@ -1,0 +1,9 @@
+{
+  "app": {
+    "title": "Return Tracker"
+  },
+  "home": {
+    "emptyTitle": "No returns yet",
+    "emptySubtitle": "Track your package return codes locally on this device."
+  }
+}

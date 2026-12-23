@@ -1,0 +1,29 @@
+/* Core CSS required for Ionic components to work properly */
+@import '@ionic/angular/css/core.css';
+
+/* Basic CSS for apps built with Ionic */
+@import '@ionic/angular/css/normalize.css';
+@import '@ionic/angular/css/structure.css';
+@import '@ionic/angular/css/typography.css';
+@import '@ionic/angular/css/display.css';
+
+/* Optional CSS utils */
+@import '@ionic/angular/css/padding.css';
+@import '@ionic/angular/css/float-elements.css';
+@import '@ionic/angular/css/text-alignment.css';
+@import '@ionic/angular/css/text-transformation.css';
+@import '@ionic/angular/css/flex-utils.css';
+
+/* System dark mode (ADR-0008); theme toggle follows in Step 9. */
+@import '@ionic/angular/css/palettes/dark.system.css';
+
+/* Keep content and floating buttons above the navigation bar with edge-to-edge. */
+ion-content::part(scroll) {
+  padding-bottom: calc(
+    var(--padding-bottom) + var(--keyboard-offset, 0px) + var(--offset-bottom, 0px) + var(--ion-safe-area-bottom, 0px)
+  );
+}
+
+ion-fab.fab-vertical-bottom {
+  bottom: calc(10px + var(--ion-safe-area-bottom, 0px));
+}
