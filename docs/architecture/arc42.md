@@ -290,8 +290,8 @@ sequenceDiagram
 
 ## 7. Deployment View
 
-- **[PROPOSAL] Application ID:** `de.orisian.apps.returntracker` (must be finalized before the first
-  Google Play upload; cannot change afterward).
+- **[DECIDED] Application ID:** `de.orisian.apps.returntracker` (confirmed PO 2026-12-23; cannot
+  change after the first Google Play upload).
 - **Artifact:** Android App Bundle (AAB), signed with an upload key; Play App Signing enabled.
 - **Release channels:** internal testing → closed testing (12 testers / 14 days if required by
   account policy) → production.
@@ -325,7 +325,7 @@ sequenceDiagram
   white quiet zone around rendered barcodes regardless of dark mode.
 - **Testing strategy:** TDD for domain logic, SOLID boundaries enforced by ESLint, Vitest unit tests
   (including real SQL via in-memory `sql.js`), Playwright e2e tests in browser, and ≥ 80 % unit line
-  coverage as a soft goal.
+  coverage as a soft goal (see [implementation plan](../implementation-plan.md) §1).
 - **Cross-platform tooling:** All `package.json` scripts must run on both Windows (`cmd.exe` /
   PowerShell) and Linux without POSIX-only shell idioms (invoke CLIs via Node scripts /
   `process.execPath`).
@@ -386,11 +386,10 @@ Decisions are recorded as ADRs in [`adr/`](adr/) (template: [`0000-template.md`]
 
 ### 11.2 Open Questions
 
+Answered questions are removed and recorded in the relevant sections / ADRs.
+
 | ID | Question |
 |---|---|
-| Q-1 | Confirm Android Application ID `de.orisian.apps.returntracker` before creating the Play Console app entry. |
-| Q-2 | Should German (`de`) localization be included in v1 (given DACH focus) or added right after the English v1 release? |
-| Q-3 | Should an implementation plan (`docs/implementation-plan.md`) be drafted next, before scaffolding the Capacitor + Angular project? |
 
 ---
 

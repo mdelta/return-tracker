@@ -14,9 +14,10 @@ languages (particularly German, given the DACH carrier focus).
 
 - **Minimum SDK:** Android 14 (API level 34), Android phones only (no iOS, no tablet-specific
   layouts). Target and compile SDK track the latest Google Play requirement.
-- **Language & i18n:** English (`en`) is the initial UI language. All user-facing strings are
+- **Language & i18n:** English (`en`) is the initial UI language for v1. All user-facing strings are
   externalized from day one using **Transloco** (`src/assets/i18n/en.json`), and dates/amounts use
-  locale-aware formatting.
+  locale-aware formatting. German (`de`) localization is planned for after the English v1 release
+  (PO 2026-12-23).
 
 ## Consequences
 

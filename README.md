@@ -14,6 +14,7 @@ Status: architecture & planning phase (requires Android 14 / API 34 or newer).
 
 - [Architecture Documentation (arc42)](docs/architecture/arc42.md)
 - [Architecture Decision Records (ADRs)](docs/architecture/adr/)
+- [Implementation Plan](docs/implementation-plan.md)
 
 ## License
 
