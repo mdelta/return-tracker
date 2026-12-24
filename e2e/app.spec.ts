@@ -1,7 +1,87 @@
 import { expect, test } from '@playwright/test';
 
-test('renders the Return Tracker shell page', async ({ page }) => {
+test('manual return lifecycle: create, list, filter, status, archive, unarchive, edit, delete', async ({ page }) => {
+  const listPage = page.locator('app-return-list');
+  const editPage = page.locator('app-return-edit');
+  const detailPage = page.locator('app-return-detail');
+
   await page.goto('/');
-  await expect(page.getByText('Return Tracker')).toBeVisible();
-  await expect(page.getByText('No returns yet')).toBeVisible();
+  await expect(listPage.getByText('No active returns')).toBeVisible();
+
+  // Create a return
+  await listPage.getByLabel('Add return').click();
+  await expect(editPage.getByText('Add return')).toBeVisible();
+
+  await editPage.locator('ion-input[formcontrolname="shopName"] input').fill('Zalando');
+  await editPage.locator('ion-input[formcontrolname="trackingCode"] input').fill('00340434161094042557');
+  await editPage.locator('ion-textarea[formcontrolname="description"] textarea').fill('Winter boots');
+  await editPage.locator('ion-input[formcontrolname="refundAmount"] input').fill('89.50');
+  await editPage.locator('ion-input[formcontrolname="returnDeadline"] input').fill('2026-12-31');
+
+  await editPage.getByRole('button', { name: 'Save' }).first().click();
+
+  // Detail page shows created return
+  await expect(detailPage.getByText('00340434161094042557')).toBeVisible();
+  await expect(detailPage.getByText('Winter boots')).toBeVisible();
+  await expect(detailPage.getByText('89.50 EUR')).toBeVisible();
+
+  // Change status on detail page
+  await detailPage.locator('ion-select').click();
+  await page.getByRole('radio', { name: 'Dropped off' }).click();
+  await expect(detailPage.locator('ion-select')).toContainText('Dropped off');
+
+  // Edit return
+  await detailPage.getByLabel('Edit').click();
+  await expect(editPage.getByText('Edit return')).toBeVisible();
+  await editPage.locator('ion-input[formcontrolname="shopName"] input').fill('Zalando DE');
+  await editPage.getByRole('button', { name: 'Save' }).first().click();
+  await expect(detailPage.getByText('Zalando DE')).toBeVisible();
+
+  // Navigate back to list and verify search & status filter
+  await page.goto('/');
+  await expect(listPage.getByText('Zalando DE')).toBeVisible();
+  await expect(listPage.locator('ion-badge', { hasText: 'Dropped off' })).toBeVisible();
+
+  await listPage.locator('ion-searchbar input').fill('boots');
+  await expect(listPage.getByText('Zalando DE')).toBeVisible();
+
+  await listPage.locator('ion-searchbar input').fill('nonexistent');
+  await expect(listPage.getByText('No matching returns')).toBeVisible();
+
+  await listPage.locator('ion-searchbar input').fill('');
+  await expect(listPage.getByText('Zalando DE')).toBeVisible();
+
+  // Status filter
+  await listPage.locator('ion-select').click();
+  await page.getByRole('radio', { name: 'Refunded' }).click();
+  await expect(page.locator('ion-popover')).toBeHidden();
+  await expect(listPage.getByText('No matching returns')).toBeVisible();
+
+  await listPage.locator('ion-select').click();
+  await page.getByRole('radio', { name: 'Dropped off' }).click();
+  await expect(page.locator('ion-popover')).toBeHidden();
+  await expect(listPage.getByText('Zalando DE')).toBeVisible();
+
+  // Archive and verify in Archived segment
+  await listPage.getByText('Zalando DE').click();
+  await detailPage.getByRole('button', { name: 'Archive' }).click();
+  await expect(detailPage.getByRole('button', { name: 'Unarchive' })).toBeVisible();
+
+  await page.goto('/');
+  await expect(listPage.getByText('No active returns')).toBeVisible();
+
+  await listPage.locator('ion-segment-button[value="archived"]').click();
+  await expect(listPage.getByText('Zalando DE')).toBeVisible();
+
+  // Unarchive, then delete
+  await listPage.getByText('Zalando DE').click();
+  await detailPage.getByRole('button', { name: 'Unarchive' }).click();
+  await expect(detailPage.getByRole('button', { name: 'Archive' })).toBeVisible();
+
+  await detailPage.getByRole('button', { name: 'Delete' }).click();
+  await page.locator('ion-alert button', { hasText: 'Delete' }).click();
+
+  await expect(listPage.getByText('No archived returns')).toBeVisible();
+  await listPage.locator('ion-segment-button[value="active"]').click();
+  await expect(listPage.getByText('No active returns')).toBeVisible();
 });
