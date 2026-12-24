@@ -1,0 +1,37 @@
+# Dependabot (N-05, ADR-0009). Security updates are opened as soon as an alert needs one (enabled in
+# repository settings); the entries below add one grouped PR per ecosystem for version updates.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      npm:
+        applies-to: version-updates
+        patterns: ['*']
+    ignore:
+      # Angular 22 supports TypeScript 6.0; remove once Angular supports newer versions.
+      - dependency-name: typescript
+        versions: ['>=6.1']
+
+  - package-ecosystem: gradle
+    directory: /android
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      gradle:
+        applies-to: version-updates
+        patterns: ['*']
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      github-actions:
+        applies-to: version-updates
+        patterns: ['*']

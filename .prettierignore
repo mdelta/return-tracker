@@ -1,0 +1,8 @@
+www/
+dist/
+coverage/
+.angular/
+android/
+ios/
+playwright-report/
+test-results/
