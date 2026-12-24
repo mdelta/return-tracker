@@ -163,10 +163,19 @@ export class ReturnEditPage implements ViewWillEnter {
       carrierId: value.carrierId,
       status: value.status,
       description: value.description || undefined,
-      refundAmount: trimmedAmount === '' ? undefined : Number(trimmedAmount),
+      refundAmount: trimmedAmount === '' ? undefined : parseDecimalAmount(trimmedAmount),
       currency: value.currency,
       returnDeadline: value.returnDeadline || undefined,
       trackingUrlOverride: value.trackingUrlOverride || undefined,
     };
   }
+}
+
+const DECIMAL_AMOUNT_RE = /^-?\d+(?:[.,]\d+)?$/;
+
+function parseDecimalAmount(raw: string): number {
+  if (!DECIMAL_AMOUNT_RE.test(raw)) {
+    return Number.NaN;
+  }
+  return Number(raw.replace(',', '.'));
 }
