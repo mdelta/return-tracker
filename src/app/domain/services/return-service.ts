@@ -145,7 +145,7 @@ function validateAndNormalize(draft: ReturnDraft) {
   const returnDeadline = trimOptional(draft.returnDeadline);
   const trackingUrlOverride = trimOptional(draft.trackingUrlOverride);
 
-  const barcodeValue = trimOptional(draft.barcodeValue);
+  const barcodeValue = draft.barcodeValue === undefined || draft.barcodeValue === '' ? undefined : draft.barcodeValue;
 
   if (!trackingCode) {
     errors.push('trackingCodeRequired');
