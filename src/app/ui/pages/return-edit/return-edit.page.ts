@@ -2,11 +2,13 @@ import { Component, computed, inject, input, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import {
+  AlertController,
   IonBackButton,
   IonButton,
   IonButtons,
   IonContent,
   IonHeader,
+  IonIcon,
   IonInput,
   IonItem,
   IonList,
@@ -18,7 +20,9 @@ import {
   IonToolbar,
   type ViewWillEnter,
 } from '@ionic/angular';
-import { TranslocoDirective } from '@jsverse/transloco';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { addIcons } from 'ionicons';
+import { trashOutline } from 'ionicons/icons';
 
 import {
   BARCODE_TYPES,
@@ -57,6 +61,7 @@ const ERROR_KEYS: Record<ReturnValidationCode, string> = {
     IonButtons,
     IonContent,
     IonHeader,
+    IonIcon,
     IonInput,
     IonItem,
     IonList,
@@ -75,6 +80,12 @@ export class ReturnEditPage implements ViewWillEnter {
   private readonly returnService = inject(ReturnService);
   private readonly carrierRegistry = inject(CarrierRegistry);
   private readonly router = inject(Router);
+  private readonly alertController = inject(AlertController);
+  private readonly transloco = inject(TranslocoService);
+
+  constructor() {
+    addIcons({ trashOutline });
+  }
 
   readonly id = input<string | undefined>(undefined);
   readonly isEditing = computed(() => Boolean(this.id()));
@@ -151,6 +162,34 @@ export class ReturnEditPage implements ViewWillEnter {
   onCarrierChange(): void {
     this.carrierManuallyChosen = true;
     this.detectedCarrierId.set(undefined);
+  }
+
+  async confirmDelete(): Promise<void> {
+    const editId = this.id();
+    if (!editId) {
+      return;
+    }
+    const shop = this.form.controls.shopName.value.trim();
+    const alert = await this.alertController.create({
+      header: this.transloco.translate('detail.deleteConfirmHeader'),
+      message: this.transloco.translate('detail.deleteConfirmMessage', { shop }),
+      buttons: [
+        { text: this.transloco.translate('common.cancel'), role: 'cancel' },
+        {
+          text: this.transloco.translate('common.delete'),
+          role: 'destructive',
+          handler: () => {
+            void this.deleteItem(editId);
+          },
+        },
+      ],
+    });
+    await alert.present();
+  }
+
+  private async deleteItem(editId: string): Promise<void> {
+    await this.returnService.delete(editId);
+    await this.router.navigateByUrl('/', { replaceUrl: true });
   }
 
   async save(): Promise<void> {

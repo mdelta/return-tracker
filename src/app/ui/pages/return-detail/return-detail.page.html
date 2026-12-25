@@ -10,6 +10,9 @@
         <ion-button [routerLink]="['/returns', current.id, 'edit']" [attr.aria-label]="t('common.edit')">
           <ion-icon slot="icon-only" name="create-outline"></ion-icon>
         </ion-button>
+        <ion-button color="danger" [attr.aria-label]="t('common.delete')" (click)="confirmDelete()">
+          <ion-icon slot="icon-only" name="trash-outline"></ion-icon>
+        </ion-button>
       </ion-buttons>
       }
     </ion-toolbar>
@@ -98,11 +101,6 @@
       <ion-button expand="block" fill="outline" (click)="toggleArchived()">
         <ion-icon slot="start" name="archive-outline"></ion-icon>
         {{ current.archived ? t('detail.unarchive') : t('detail.archive') }}
-      </ion-button>
-
-      <ion-button expand="block" fill="outline" color="danger" (click)="confirmDelete()">
-        <ion-icon slot="start" name="trash-outline"></ion-icon>
-        {{ t('common.delete') }}
       </ion-button>
     </div>
     }
