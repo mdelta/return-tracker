@@ -98,6 +98,7 @@ export class ReturnEditPage implements ViewWillEnter {
   readonly detectedCarrierId = signal<string | undefined>(undefined);
 
   private carrierManuallyChosen = false;
+  private savedShopName = '';
 
   readonly form = this.fb.nonNullable.group({
     shopName: '',
@@ -116,6 +117,7 @@ export class ReturnEditPage implements ViewWillEnter {
   ionViewWillEnter(): void {
     this.errorKeys.set([]);
     this.detectedCarrierId.set(undefined);
+    this.savedShopName = '';
     const editId = this.id();
     if (!editId) {
       this.carrierManuallyChosen = false;
@@ -169,7 +171,7 @@ export class ReturnEditPage implements ViewWillEnter {
     if (!editId) {
       return;
     }
-    const shop = this.form.controls.shopName.value.trim();
+    const shop = this.savedShopName || this.form.controls.shopName.value.trim();
     const alert = await this.alertController.create({
       header: this.transloco.translate('detail.deleteConfirmHeader'),
       message: this.transloco.translate('detail.deleteConfirmMessage', { shop }),
@@ -220,6 +222,7 @@ export class ReturnEditPage implements ViewWillEnter {
       return;
     }
     this.carrierManuallyChosen = existing.carrierId !== DEFAULT_CARRIER_ID;
+    this.savedShopName = existing.shopName;
     this.form.setValue({
       shopName: existing.shopName,
       trackingCode: existing.trackingCode,
