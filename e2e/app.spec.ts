@@ -42,12 +42,17 @@ test('manual return lifecycle: create, list, filter, status, archive, unarchive,
   await page.getByRole('radio', { name: 'Dropped off' }).click();
   await expect(detailPage.locator('ion-select')).toContainText('Dropped off');
 
-  // Edit return
+  // Edit return (including barcode type and verifying top-bar delete button)
   await detailPage.getByLabel('Edit').click();
   await expect(editPage.getByText('Edit return')).toBeVisible();
+  await expect(editPage.locator('ion-header').getByLabel('Delete')).toBeVisible();
   await editPage.locator('ion-input[formcontrolname="shopName"] input').fill('Zalando DE');
+  await editPage.locator('ion-select[formcontrolname="barcodeType"]').click();
+  await page.getByRole('radio', { name: 'Code 128' }).click();
+  await expect(page.locator('ion-popover')).toBeHidden();
   await editPage.getByRole('button', { name: 'Save' }).first().click();
   await expect(detailPage.getByText('Zalando DE')).toBeVisible();
+  await expect(detailPage.getByLabel('Present drop-off barcode')).toBeVisible();
 
   // Navigate back to list and verify search, status filter, and one-tap tracking button
   await page.goto('/');
@@ -91,7 +96,8 @@ test('manual return lifecycle: create, list, filter, status, archive, unarchive,
   await detailPage.getByRole('button', { name: 'Unarchive' }).click();
   await expect(detailPage.getByRole('button', { name: 'Archive' })).toBeVisible();
 
-  await detailPage.getByRole('button', { name: 'Delete' }).click();
+  await expect(detailPage.locator('.actions').getByRole('button', { name: 'Delete' })).toHaveCount(0);
+  await detailPage.locator('ion-header').getByLabel('Delete').click();
   await page.locator('ion-alert button', { hasText: 'Delete' }).click();
 
   await expect(listPage.getByText('No archived returns')).toBeVisible();
