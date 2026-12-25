@@ -1,4 +1,4 @@
-import { Component, inject, input, signal } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import {
   AlertController,
@@ -15,14 +15,17 @@ import {
   IonSelectOption,
   IonTitle,
   IonToolbar,
+  ToastController,
   type ViewWillEnter,
 } from '@ionic/angular';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { addIcons } from 'ionicons';
-import { archiveOutline, createOutline, trashOutline } from 'ionicons/icons';
+import { archiveOutline, copyOutline, createOutline, openOutline, trashOutline } from 'ionicons/icons';
 
 import { RETURN_STATUSES, type ReturnItem, type ReturnStatus } from '../../../domain/model/return-item';
+import { CarrierRegistry } from '../../../domain/services/carrier-registry';
 import { ReturnService } from '../../../domain/services/return-service';
+import { EXTERNAL_LAUNCHER } from '../../../infrastructure/providers';
 
 @Component({
   selector: 'app-return-detail',
@@ -48,21 +51,48 @@ import { ReturnService } from '../../../domain/services/return-service';
 })
 export class ReturnDetailPage implements ViewWillEnter {
   private readonly returnService = inject(ReturnService);
+  private readonly carrierRegistry = inject(CarrierRegistry);
+  private readonly launcher = inject(EXTERNAL_LAUNCHER);
   private readonly router = inject(Router);
   private readonly alertController = inject(AlertController);
+  private readonly toastController = inject(ToastController);
   private readonly transloco = inject(TranslocoService);
 
   readonly id = input.required<string>();
   readonly statuses = RETURN_STATUSES;
   readonly item = signal<ReturnItem | undefined>(undefined);
   readonly loaded = signal(false);
+  readonly trackingUrl = computed(() => {
+    const current = this.item();
+    return current ? this.carrierRegistry.resolveTrackingUrl(current) : undefined;
+  });
 
   constructor() {
-    addIcons({ archiveOutline, createOutline, trashOutline });
+    addIcons({ archiveOutline, copyOutline, createOutline, openOutline, trashOutline });
   }
 
   ionViewWillEnter(): void {
     void this.load();
+  }
+
+  async openTracking(): Promise<void> {
+    const url = this.trackingUrl();
+    if (url) {
+      await this.launcher.openUrl(url);
+    }
+  }
+
+  async copyTrackingCode(): Promise<void> {
+    const current = this.item();
+    if (!current || !navigator.clipboard?.writeText) {
+      return;
+    }
+    await navigator.clipboard.writeText(current.trackingCode);
+    const toast = await this.toastController.create({
+      message: this.transloco.translate('detail.copiedCode'),
+      duration: 1800,
+    });
+    await toast.present();
   }
 
   async onStatusChange(status: ReturnStatus): Promise<void> {

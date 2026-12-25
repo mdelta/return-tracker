@@ -2,6 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
   IonBadge,
+  IonButton,
   IonContent,
   IonFab,
   IonFabButton,
@@ -22,10 +23,12 @@ import {
 } from '@ionic/angular';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { addIcons } from 'ionicons';
-import { add } from 'ionicons/icons';
+import { add, openOutline } from 'ionicons/icons';
 
 import { RETURN_STATUSES, type ReturnItem, type ReturnStatus } from '../../../domain/model/return-item';
+import { CarrierRegistry } from '../../../domain/services/carrier-registry';
 import { ReturnService } from '../../../domain/services/return-service';
+import { EXTERNAL_LAUNCHER } from '../../../infrastructure/providers';
 
 @Component({
   selector: 'app-return-list',
@@ -33,6 +36,7 @@ import { ReturnService } from '../../../domain/services/return-service';
   styleUrl: './return-list.page.scss',
   imports: [
     IonBadge,
+    IonButton,
     IonContent,
     IonFab,
     IonFabButton,
@@ -55,6 +59,8 @@ import { ReturnService } from '../../../domain/services/return-service';
 })
 export class ReturnListPage implements ViewWillEnter {
   private readonly returnService = inject(ReturnService);
+  private readonly carrierRegistry = inject(CarrierRegistry);
+  private readonly launcher = inject(EXTERNAL_LAUNCHER);
 
   readonly statuses = RETURN_STATUSES;
   readonly items = signal<ReturnItem[]>([]);
@@ -63,7 +69,7 @@ export class ReturnListPage implements ViewWillEnter {
   readonly statusFilter = signal<ReturnStatus | ''>('');
 
   constructor() {
-    addIcons({ add });
+    addIcons({ add, openOutline });
     void this.load();
   }
 
@@ -95,6 +101,19 @@ export class ReturnListPage implements ViewWillEnter {
       return undefined;
     }
     return `${item.refundAmount.toFixed(2)} ${item.currency}`;
+  }
+
+  trackingUrl(item: ReturnItem): string | undefined {
+    return this.carrierRegistry.resolveTrackingUrl(item);
+  }
+
+  async openTracking(item: ReturnItem, event: Event): Promise<void> {
+    event.stopPropagation();
+    event.preventDefault();
+    const url = this.trackingUrl(item);
+    if (url) {
+      await this.launcher.openUrl(url);
+    }
   }
 
   private async load(): Promise<void> {

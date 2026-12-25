@@ -36,6 +36,7 @@
     "@angular/router": "22.3.3",
     "@capacitor-community/sqlite": "^8.1.1",
     "@capacitor/android": "^9.1.1",
+    "@capacitor/browser": "^9.0.3",
     "@capacitor/core": "^9.0.0",
     "@ionic/angular": "^9.1.0",
     "@jsverse/transloco": "^8.4.0",

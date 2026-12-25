@@ -69,6 +69,16 @@
           <ion-note>{{ amount }}</ion-note>
           }
         </div>
+        @if (trackingUrl(item)) {
+        <ion-button
+          slot="end"
+          fill="clear"
+          [attr.aria-label]="t('list.openTracking')"
+          (click)="openTracking(item, $event)"
+        >
+          <ion-icon slot="icon-only" name="open-outline"></ion-icon>
+        </ion-button>
+        }
       </ion-item>
       }
     </ion-list>

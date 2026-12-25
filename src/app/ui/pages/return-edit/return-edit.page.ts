@@ -27,13 +27,12 @@ import {
   type ReturnDraft,
   type ReturnStatus,
 } from '../../../domain/model/return-item';
+import { CarrierRegistry } from '../../../domain/services/carrier-registry';
 import {
   ReturnService,
   ReturnValidationError,
   type ReturnValidationCode,
 } from '../../../domain/services/return-service';
-
-const CARRIER_IDS = ['dhl', 'deutsche-post', 'hermes', 'dpd', 'gls', 'ups', 'post-at', 'swiss-post', 'other'] as const;
 
 const CURRENCIES = ['EUR', 'CHF', 'USD', 'GBP'] as const;
 
@@ -71,15 +70,19 @@ const ERROR_KEYS: Record<ReturnValidationCode, string> = {
 export class ReturnEditPage implements ViewWillEnter {
   private readonly fb = inject(FormBuilder);
   private readonly returnService = inject(ReturnService);
+  private readonly carrierRegistry = inject(CarrierRegistry);
   private readonly router = inject(Router);
 
   readonly id = input<string | undefined>(undefined);
   readonly isEditing = computed(() => Boolean(this.id()));
 
-  readonly carriers = CARRIER_IDS;
+  readonly carriers = this.carrierRegistry.list();
   readonly currencies = CURRENCIES;
   readonly statuses = RETURN_STATUSES;
   readonly errorKeys = signal<string[]>([]);
+  readonly detectedCarrierId = signal<string | undefined>(undefined);
+
+  private carrierManuallyChosen = false;
 
   readonly form = this.fb.nonNullable.group({
     shopName: '',
@@ -95,8 +98,10 @@ export class ReturnEditPage implements ViewWillEnter {
 
   ionViewWillEnter(): void {
     this.errorKeys.set([]);
+    this.detectedCarrierId.set(undefined);
     const editId = this.id();
     if (!editId) {
+      this.carrierManuallyChosen = false;
       this.form.reset({
         shopName: '',
         trackingCode: '',
@@ -110,7 +115,34 @@ export class ReturnEditPage implements ViewWillEnter {
       });
       return;
     }
+    this.carrierManuallyChosen = true;
     void this.loadExisting(editId);
+  }
+
+  onTrackingCodeInput(rawValue: string | number | null | undefined): void {
+    const raw = rawValue === null || rawValue === undefined ? '' : String(rawValue);
+    const detected = this.carrierRegistry.detect(raw);
+    if (!detected) {
+      this.detectedCarrierId.set(undefined);
+      if (!this.carrierManuallyChosen) {
+        this.form.controls.carrierId.setValue(DEFAULT_CARRIER_ID, { emitEvent: false });
+      }
+      return;
+    }
+
+    if (/^https?:\/\//i.test(raw.trim())) {
+      this.form.controls.trackingCode.setValue(detected.trackingCode, { emitEvent: false });
+    }
+
+    if (!this.carrierManuallyChosen) {
+      this.form.controls.carrierId.setValue(detected.carrierId, { emitEvent: false });
+      this.detectedCarrierId.set(detected.carrierId);
+    }
+  }
+
+  onCarrierChange(): void {
+    this.carrierManuallyChosen = true;
+    this.detectedCarrierId.set(undefined);
   }
 
   async save(): Promise<void> {
@@ -140,6 +172,7 @@ export class ReturnEditPage implements ViewWillEnter {
       await this.router.navigateByUrl('/', { replaceUrl: true });
       return;
     }
+    this.carrierManuallyChosen = existing.carrierId !== DEFAULT_CARRIER_ID;
     this.form.setValue({
       shopName: existing.shopName,
       trackingCode: existing.trackingCode,
@@ -155,11 +188,13 @@ export class ReturnEditPage implements ViewWillEnter {
 
   private buildDraft(): ReturnDraft {
     const value = this.form.getRawValue();
+    const detected = this.carrierRegistry.detect(value.trackingCode);
+    const trackingCode = detected ? detected.trackingCode : value.trackingCode;
     const rawAmount: unknown = value.refundAmount;
     const trimmedAmount = rawAmount === null || rawAmount === undefined ? '' : String(rawAmount).trim();
     return {
       shopName: value.shopName,
-      trackingCode: value.trackingCode,
+      trackingCode,
       carrierId: value.carrierId,
       status: value.status,
       description: value.description || undefined,
