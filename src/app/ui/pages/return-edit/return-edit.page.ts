@@ -124,6 +124,9 @@ export class ReturnEditPage implements ViewWillEnter {
     const detected = this.carrierRegistry.detect(raw);
     if (!detected) {
       this.detectedCarrierId.set(undefined);
+      if (!this.carrierManuallyChosen) {
+        this.form.controls.carrierId.setValue(DEFAULT_CARRIER_ID, { emitEvent: false });
+      }
       return;
     }
 
@@ -169,6 +172,7 @@ export class ReturnEditPage implements ViewWillEnter {
       await this.router.navigateByUrl('/', { replaceUrl: true });
       return;
     }
+    this.carrierManuallyChosen = existing.carrierId !== DEFAULT_CARRIER_ID;
     this.form.setValue({
       shopName: existing.shopName,
       trackingCode: existing.trackingCode,
@@ -184,11 +188,13 @@ export class ReturnEditPage implements ViewWillEnter {
 
   private buildDraft(): ReturnDraft {
     const value = this.form.getRawValue();
+    const detected = this.carrierRegistry.detect(value.trackingCode);
+    const trackingCode = detected ? detected.trackingCode : value.trackingCode;
     const rawAmount: unknown = value.refundAmount;
     const trimmedAmount = rawAmount === null || rawAmount === undefined ? '' : String(rawAmount).trim();
     return {
       shopName: value.shopName,
-      trackingCode: value.trackingCode,
+      trackingCode,
       carrierId: value.carrierId,
       status: value.status,
       description: value.description || undefined,

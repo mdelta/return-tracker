@@ -26,7 +26,7 @@ function queryParam(url: URL, ...names: string[]): string | undefined {
 }
 
 function encodeCode(code: string): string {
-  return encodeURIComponent(code.trim());
+  return encodeURIComponent(normalizeCode(code));
 }
 
 function normalizeCode(input: string): string {
