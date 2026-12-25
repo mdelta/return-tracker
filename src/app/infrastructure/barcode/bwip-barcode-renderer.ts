@@ -43,6 +43,7 @@ function options(type: BarcodeType, value: string): BwipJs.RenderOptions {
   return {
     bcid: type === 'code39' && !isStandardCode39(value) ? 'code39ext' : BCID[type],
     ...encode(type, value),
+    ...(type === 'code93' ? { includecheck: true } : {}),
     paddingwidth: 12,
     paddingheight: 12,
     backgroundcolor: 'FFFFFF',

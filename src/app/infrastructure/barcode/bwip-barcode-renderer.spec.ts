@@ -30,4 +30,13 @@ describe('BwipBarcodeRenderer', () => {
     expect(svg).toContain('</svg>');
     expect(elapsedMs).toBeLessThan(1000);
   });
+
+  it('includes mandatory check characters for Code 93', async () => {
+    const toSVG = vi.fn().mockReturnValue('<svg></svg>');
+    const spyRenderer = new BwipBarcodeRenderer(() => Promise.resolve({ toSVG }));
+
+    await spyRenderer.toSvg('code93', 'RET-123');
+
+    expect(toSVG).toHaveBeenCalledWith(expect.objectContaining({ bcid: 'code93ext', includecheck: true }));
+  });
 });
