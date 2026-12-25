@@ -18,11 +18,19 @@ test('manual return lifecycle: create, list, filter, status, archive, unarchive,
   await editPage.locator('ion-textarea[formcontrolname="description"] textarea').fill('Winter boots');
   await editPage.locator('ion-input[formcontrolname="refundAmount"] input').fill('89.50');
   await editPage.locator('ion-input[formcontrolname="returnDeadline"] input').fill('2026-12-31');
+  await editPage.locator('ion-select[formcontrolname="barcodeType"]').click();
+  await page.getByRole('radio', { name: 'QR Code' }).click();
+  await expect(page.locator('ion-popover')).toBeHidden();
 
   await editPage.getByRole('button', { name: 'Save' }).first().click();
 
-  // Detail page shows created return with auto-detected carrier, copy code, and open tracking
+  // Detail page shows created return with drop-off barcode preview, auto-detected carrier, copy code, and open tracking
   await expect(detailPage.getByText('00340434161094042557')).toBeVisible();
+  await expect(detailPage.getByLabel('Present drop-off barcode')).toBeVisible();
+  await detailPage.getByLabel('Present drop-off barcode').click();
+  await expect(page.locator('ion-modal .presentation-image')).toBeVisible();
+  await page.locator('ion-modal').getByLabel('Close').click();
+  await expect(page.locator('ion-modal')).toBeHidden();
   await expect(detailPage.getByText('DHL Paket / Retoure')).toBeVisible();
   await expect(detailPage.getByText('Winter boots')).toBeVisible();
   await expect(detailPage.getByText('89.50 EUR')).toBeVisible();

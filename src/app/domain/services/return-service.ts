@@ -11,8 +11,15 @@ import type { Clock } from '../ports/clock';
 import type { IdGenerator } from '../ports/id-generator';
 import type { ReturnRepository } from '../ports/return-repository';
 
+import { barcodeValueOf, isValidBarcodeValue } from './barcode-value';
+
 export type ReturnValidationCode =
-  'trackingCodeRequired' | 'shopNameRequired' | 'invalidRefundAmount' | 'invalidDeadline' | 'invalidTrackingUrl';
+  | 'trackingCodeRequired'
+  | 'shopNameRequired'
+  | 'invalidRefundAmount'
+  | 'invalidDeadline'
+  | 'invalidTrackingUrl'
+  | 'invalidBarcodeValue';
 
 export class ReturnValidationError extends Error {
   constructor(readonly errors: readonly ReturnValidationCode[]) {
@@ -138,6 +145,8 @@ function validateAndNormalize(draft: ReturnDraft) {
   const returnDeadline = trimOptional(draft.returnDeadline);
   const trackingUrlOverride = trimOptional(draft.trackingUrlOverride);
 
+  const barcodeValue = draft.barcodeValue === undefined || draft.barcodeValue === '' ? undefined : draft.barcodeValue;
+
   if (!trackingCode) {
     errors.push('trackingCodeRequired');
   }
@@ -153,6 +162,12 @@ function validateAndNormalize(draft: ReturnDraft) {
   if (trackingUrlOverride !== undefined && !isHttpUrl(trackingUrlOverride)) {
     errors.push('invalidTrackingUrl');
   }
+  if (draft.barcodeType && trackingCode.length > 0) {
+    const encodedValue = barcodeValueOf({ trackingCode, barcodeValue });
+    if (!isValidBarcodeValue(draft.barcodeType, encodedValue)) {
+      errors.push('invalidBarcodeValue');
+    }
+  }
 
   if (errors.length > 0) {
     throw new ReturnValidationError(errors);
@@ -160,7 +175,7 @@ function validateAndNormalize(draft: ReturnDraft) {
 
   return {
     trackingCode,
-    barcodeValue: trimOptional(draft.barcodeValue),
+    barcodeValue,
     barcodeType: draft.barcodeType,
     carrierId,
     shopName,

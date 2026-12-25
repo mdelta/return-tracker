@@ -1,0 +1,40 @@
+<ng-container *transloco="let t">
+  <div class="barcode-section ion-padding">
+    @if (renderFailed()) {
+      <ion-note color="danger">{{ t('barcode.renderError') }}</ion-note>
+    } @else if (svgDataUrl(); as src) {
+      <button type="button" class="barcode-card" [attr.aria-label]="t('barcode.present')" (click)="openPresentation()">
+        <img [src]="src" [alt]="t('barcode.alt', { label: label() })" class="barcode-image" />
+        <span class="present-hint">
+          <ion-icon name="expand-outline"></ion-icon>
+          {{ t('barcode.tapToPresent') }}
+        </span>
+      </button>
+    }
+  </div>
+
+  <ion-modal [isOpen]="presenting()" (didDismiss)="closePresentation()">
+    <ng-template>
+      <ion-header>
+        <ion-toolbar>
+          <ion-title>{{ label() }}</ion-title>
+          <ion-buttons slot="end">
+            <ion-button (click)="closePresentation()" [attr.aria-label]="t('common.close')">
+              <ion-icon slot="icon-only" name="close-outline"></ion-icon>
+            </ion-button>
+          </ion-buttons>
+        </ion-toolbar>
+      </ion-header>
+      <ion-content class="presentation-content">
+        <div class="presentation-stage">
+          @if (svgDataUrl(); as src) {
+            <div class="presentation-surface">
+              <img [src]="src" [alt]="t('barcode.alt', { label: label() })" class="presentation-image" />
+            </div>
+          }
+          <p class="presentation-code">{{ value() }}</p>
+        </div>
+      </ion-content>
+    </ng-template>
+  </ion-modal>
+</ng-container>

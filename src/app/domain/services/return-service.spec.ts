@@ -164,6 +164,17 @@ describe('ReturnService', () => {
     expect(await service.get(created.id)).toBeUndefined();
   });
 
+  it('preserves leading and trailing whitespace in explicit barcodeValue', async () => {
+    const { service } = createService();
+    const created = await service.create(
+      buildReturnDraft({
+        barcodeType: 'code128',
+        barcodeValue: '  RET-123  ',
+      }),
+    );
+    expect(created.barcodeValue).toBe('  RET-123  ');
+  });
+
   it('throws ReturnNotFoundError when updating a missing item', async () => {
     const { service } = createService();
     await expect(service.setArchived('missing', true)).rejects.toThrowError(ReturnNotFoundError);

@@ -23,15 +23,18 @@ import { addIcons } from 'ionicons';
 import { archiveOutline, copyOutline, createOutline, openOutline, trashOutline } from 'ionicons/icons';
 
 import { RETURN_STATUSES, type ReturnItem, type ReturnStatus } from '../../../domain/model/return-item';
+import { barcodeValueOf } from '../../../domain/services/barcode-value';
 import { CarrierRegistry } from '../../../domain/services/carrier-registry';
 import { ReturnService } from '../../../domain/services/return-service';
 import { EXTERNAL_LAUNCHER } from '../../../infrastructure/providers';
+import { BarcodeViewComponent } from '../../components/barcode-view/barcode-view.component';
 
 @Component({
   selector: 'app-return-detail',
   templateUrl: './return-detail.page.html',
   styleUrl: './return-detail.page.scss',
   imports: [
+    BarcodeViewComponent,
     IonBackButton,
     IonButton,
     IonButtons,
@@ -66,6 +69,10 @@ export class ReturnDetailPage implements ViewWillEnter {
     const current = this.item();
     return current ? this.carrierRegistry.resolveTrackingUrl(current) : undefined;
   });
+
+  barcodeValue(item: ReturnItem): string {
+    return barcodeValueOf(item);
+  }
 
   constructor() {
     addIcons({ archiveOutline, copyOutline, createOutline, openOutline, trashOutline });
