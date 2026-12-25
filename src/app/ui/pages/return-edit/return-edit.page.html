@@ -1,0 +1,125 @@
+<ng-container *transloco="let t">
+  <ion-header>
+    <ion-toolbar>
+      <ion-buttons slot="start">
+        <ion-back-button [defaultHref]="isEditing() ? '/returns/' + id() : '/'"></ion-back-button>
+      </ion-buttons>
+      <ion-title>{{ isEditing() ? t('editor.editTitle') : t('editor.newTitle') }}</ion-title>
+      <ion-buttons slot="end">
+        <ion-button (click)="save()" strong="true">{{ t('common.save') }}</ion-button>
+      </ion-buttons>
+    </ion-toolbar>
+  </ion-header>
+
+  <ion-content>
+    <form [formGroup]="form" (ngSubmit)="save()">
+      @if (errorKeys().length > 0) {
+      <div class="errors ion-padding" role="alert">
+        @for (key of errorKeys(); track key) {
+        <ion-note color="danger">{{ t(key) }}</ion-note>
+        }
+      </div>
+      }
+
+      <ion-list>
+        <ion-item>
+          <ion-input
+            formControlName="shopName"
+            [label]="t('editor.shopName') + ' *'"
+            labelPlacement="stacked"
+            required
+          ></ion-input>
+        </ion-item>
+
+        <ion-item>
+          <ion-input
+            formControlName="trackingCode"
+            [label]="t('editor.trackingCode') + ' *'"
+            labelPlacement="stacked"
+            required
+          ></ion-input>
+        </ion-item>
+
+        <ion-item>
+          <ion-select
+            formControlName="carrierId"
+            [label]="t('editor.carrier')"
+            labelPlacement="stacked"
+            interface="popover"
+          >
+            @for (carrier of carriers; track carrier) {
+            <ion-select-option [value]="carrier">{{ t('carriers.' + carrier) }}</ion-select-option>
+            }
+          </ion-select>
+        </ion-item>
+
+        <ion-item>
+          <ion-select
+            formControlName="status"
+            [label]="t('editor.status')"
+            labelPlacement="stacked"
+            interface="popover"
+          >
+            @for (status of statuses; track status) {
+            <ion-select-option [value]="status">{{ t('status.' + status) }}</ion-select-option>
+            }
+          </ion-select>
+        </ion-item>
+
+        <ion-item>
+          <ion-textarea
+            formControlName="description"
+            [label]="t('editor.description')"
+            labelPlacement="stacked"
+            autoGrow="true"
+          ></ion-textarea>
+        </ion-item>
+
+        <ion-item>
+          <ion-input
+            formControlName="refundAmount"
+            inputmode="decimal"
+            [label]="t('editor.refundAmount')"
+            labelPlacement="stacked"
+          ></ion-input>
+        </ion-item>
+
+        <ion-item>
+          <ion-select
+            formControlName="currency"
+            [label]="t('editor.currency')"
+            labelPlacement="stacked"
+            interface="popover"
+          >
+            @for (currency of currencies; track currency) {
+            <ion-select-option [value]="currency">{{ currency }}</ion-select-option>
+            }
+          </ion-select>
+        </ion-item>
+
+        <ion-item>
+          <ion-input
+            formControlName="returnDeadline"
+            placeholder="2026-12-31"
+            [label]="t('editor.returnDeadline')"
+            labelPlacement="stacked"
+          ></ion-input>
+        </ion-item>
+
+        <ion-item>
+          <ion-input
+            formControlName="trackingUrlOverride"
+            type="url"
+            placeholder="https://..."
+            [label]="t('editor.trackingUrlOverride')"
+            labelPlacement="stacked"
+          ></ion-input>
+        </ion-item>
+      </ion-list>
+
+      <div class="ion-padding">
+        <ion-button expand="block" type="submit">{{ t('common.save') }}</ion-button>
+      </div>
+    </form>
+  </ion-content>
+</ng-container>

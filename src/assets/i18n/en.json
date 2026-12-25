@@ -2,8 +2,78 @@
   "app": {
     "title": "Return Tracker"
   },
-  "home": {
-    "emptyTitle": "No returns yet",
-    "emptySubtitle": "Track your package return codes locally on this device."
+  "common": {
+    "cancel": "Cancel",
+    "save": "Save",
+    "edit": "Edit",
+    "delete": "Delete",
+    "all": "All"
+  },
+  "status": {
+    "created": "Created",
+    "dropped_off": "Dropped off",
+    "in_transit": "In transit",
+    "delivered": "Delivered",
+    "refunded": "Refunded"
+  },
+  "carriers": {
+    "dhl": "DHL Paket / Retoure",
+    "deutsche-post": "Deutsche Post",
+    "hermes": "Hermes",
+    "dpd": "DPD",
+    "gls": "GLS",
+    "ups": "UPS",
+    "post-at": "Österreichische Post",
+    "swiss-post": "Swiss Post",
+    "other": "Other / Custom"
+  },
+  "list": {
+    "active": "Active",
+    "archived": "Archived",
+    "searchPlaceholder": "Search shop, code or note",
+    "statusFilter": "Status",
+    "addReturn": "Add return",
+    "emptyActiveTitle": "No active returns",
+    "emptyActiveSubtitle": "Tap + to add a package return code.",
+    "emptyArchivedTitle": "No archived returns",
+    "emptyArchivedSubtitle": "Archived returns appear here.",
+    "emptyFilteredTitle": "No matching returns",
+    "emptyFilteredSubtitle": "Try clearing your search or status filter.",
+    "deadline": "Deadline: {{ date }}"
+  },
+  "detail": {
+    "notFound": "Return not found.",
+    "trackingCode": "Tracking / return code",
+    "carrier": "Carrier",
+    "status": "Status",
+    "description": "Item / note",
+    "refundAmount": "Expected refund",
+    "returnDeadline": "Return deadline",
+    "trackingUrlOverride": "Custom tracking URL",
+    "archive": "Archive",
+    "unarchive": "Unarchive",
+    "deleteConfirmHeader": "Delete return?",
+    "deleteConfirmMessage": "This permanently removes \"{{ shop }}\" from this device."
+  },
+  "editor": {
+    "newTitle": "Add return",
+    "editTitle": "Edit return",
+    "requiredNote": "* Required",
+    "shopName": "Shop name",
+    "trackingCode": "Tracking / return code",
+    "carrier": "Carrier",
+    "status": "Status",
+    "description": "Item / note",
+    "refundAmount": "Expected refund",
+    "currency": "Currency",
+    "returnDeadline": "Return deadline (YYYY-MM-DD)",
+    "trackingUrlOverride": "Custom tracking URL",
+    "errors": {
+      "trackingCodeRequired": "Tracking / return code is required.",
+      "shopNameRequired": "Shop name is required.",
+      "invalidRefundAmount": "Refund amount must be zero or positive.",
+      "invalidDeadline": "Return deadline must be a valid YYYY-MM-DD date.",
+      "invalidTrackingUrl": "Tracking URL must start with http:// or https://."
+    }
   }
 }

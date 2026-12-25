@@ -1,0 +1,94 @@
+<ng-container *transloco="let t">
+  <ion-header>
+    <ion-toolbar>
+      <ion-buttons slot="start">
+        <ion-back-button defaultHref="/"></ion-back-button>
+      </ion-buttons>
+      <ion-title>{{ item()?.shopName ?? t('app.title') }}</ion-title>
+      @if (item(); as current) {
+      <ion-buttons slot="end">
+        <ion-button [routerLink]="['/returns', current.id, 'edit']" [attr.aria-label]="t('common.edit')">
+          <ion-icon slot="icon-only" name="create-outline"></ion-icon>
+        </ion-button>
+      </ion-buttons>
+      }
+    </ion-toolbar>
+  </ion-header>
+
+  <ion-content>
+    @if (loaded() && !item()) {
+    <p class="ion-padding">{{ t('detail.notFound') }}</p>
+    } @else if (item(); as current) {
+    <ion-list>
+      <ion-item>
+        <ion-label>
+          <p>{{ t('detail.trackingCode') }}</p>
+          <h2 class="code">{{ current.trackingCode }}</h2>
+        </ion-label>
+      </ion-item>
+
+      <ion-item>
+        <ion-label>
+          <p>{{ t('detail.carrier') }}</p>
+          <h2>{{ t('carriers.' + current.carrierId) }}</h2>
+        </ion-label>
+      </ion-item>
+
+      <ion-item>
+        <ion-select
+          [label]="t('detail.status')"
+          interface="popover"
+          [value]="current.status"
+          (ionChange)="onStatusChange($event.detail.value)"
+        >
+          @for (status of statuses; track status) {
+          <ion-select-option [value]="status">{{ t('status.' + status) }}</ion-select-option>
+          }
+        </ion-select>
+      </ion-item>
+
+      @if (current.description) {
+      <ion-item>
+        <ion-label>
+          <p>{{ t('detail.description') }}</p>
+          <h2>{{ current.description }}</h2>
+        </ion-label>
+      </ion-item>
+      } @if (current.refundAmount !== undefined) {
+      <ion-item>
+        <ion-label>
+          <p>{{ t('detail.refundAmount') }}</p>
+          <h2>{{ current.refundAmount.toFixed(2) }} {{ current.currency }}</h2>
+        </ion-label>
+      </ion-item>
+      } @if (current.returnDeadline) {
+      <ion-item>
+        <ion-label>
+          <p>{{ t('detail.returnDeadline') }}</p>
+          <h2>{{ current.returnDeadline }}</h2>
+        </ion-label>
+      </ion-item>
+      } @if (current.trackingUrlOverride) {
+      <ion-item>
+        <ion-label>
+          <p>{{ t('detail.trackingUrlOverride') }}</p>
+          <h2>{{ current.trackingUrlOverride }}</h2>
+        </ion-label>
+      </ion-item>
+      }
+    </ion-list>
+
+    <div class="actions ion-padding">
+      <ion-button expand="block" fill="outline" (click)="toggleArchived()">
+        <ion-icon slot="start" name="archive-outline"></ion-icon>
+        {{ current.archived ? t('detail.unarchive') : t('detail.archive') }}
+      </ion-button>
+
+      <ion-button expand="block" fill="outline" color="danger" (click)="confirmDelete()">
+        <ion-icon slot="start" name="trash-outline"></ion-icon>
+        {{ t('common.delete') }}
+      </ion-button>
+    </div>
+    }
+  </ion-content>
+</ng-container>

@@ -1,0 +1,16 @@
+.empty-state {
+  text-align: center;
+  margin-top: 3rem;
+  color: var(--ion-color-medium);
+}
+
+.code {
+  font-family: monospace;
+}
+
+.item-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.25rem;
+}
