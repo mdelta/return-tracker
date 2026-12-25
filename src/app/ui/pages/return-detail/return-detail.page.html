@@ -25,6 +25,9 @@
           <p>{{ t('detail.trackingCode') }}</p>
           <h2 class="code">{{ current.trackingCode }}</h2>
         </ion-label>
+        <ion-button slot="end" fill="clear" [attr.aria-label]="t('detail.copyCode')" (click)="copyTrackingCode()">
+          <ion-icon slot="icon-only" name="copy-outline"></ion-icon>
+        </ion-button>
       </ion-item>
 
       <ion-item>
@@ -79,6 +82,13 @@
     </ion-list>
 
     <div class="actions ion-padding">
+      @if (trackingUrl()) {
+      <ion-button expand="block" (click)="openTracking()">
+        <ion-icon slot="start" name="open-outline"></ion-icon>
+        {{ t('detail.openTracking') }}
+      </ion-button>
+      }
+
       <ion-button expand="block" fill="outline" (click)="toggleArchived()">
         <ion-icon slot="start" name="archive-outline"></ion-icon>
         {{ current.archived ? t('detail.unarchive') : t('detail.archive') }}

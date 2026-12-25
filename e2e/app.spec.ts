@@ -14,16 +14,20 @@ test('manual return lifecycle: create, list, filter, status, archive, unarchive,
 
   await editPage.locator('ion-input[formcontrolname="shopName"] input').fill('Zalando');
   await editPage.locator('ion-input[formcontrolname="trackingCode"] input').fill('00340434161094042557');
+  await expect(editPage.getByText('Auto-detected: DHL Paket / Retoure')).toBeVisible();
   await editPage.locator('ion-textarea[formcontrolname="description"] textarea').fill('Winter boots');
   await editPage.locator('ion-input[formcontrolname="refundAmount"] input').fill('89.50');
   await editPage.locator('ion-input[formcontrolname="returnDeadline"] input').fill('2026-12-31');
 
   await editPage.getByRole('button', { name: 'Save' }).first().click();
 
-  // Detail page shows created return
+  // Detail page shows created return with auto-detected carrier, copy code, and open tracking
   await expect(detailPage.getByText('00340434161094042557')).toBeVisible();
+  await expect(detailPage.getByText('DHL Paket / Retoure')).toBeVisible();
   await expect(detailPage.getByText('Winter boots')).toBeVisible();
   await expect(detailPage.getByText('89.50 EUR')).toBeVisible();
+  await expect(detailPage.getByLabel('Copy tracking code')).toBeVisible();
+  await expect(detailPage.getByRole('button', { name: 'Open tracking page' })).toBeVisible();
 
   // Change status on detail page
   await detailPage.locator('ion-select').click();
@@ -37,10 +41,11 @@ test('manual return lifecycle: create, list, filter, status, archive, unarchive,
   await editPage.getByRole('button', { name: 'Save' }).first().click();
   await expect(detailPage.getByText('Zalando DE')).toBeVisible();
 
-  // Navigate back to list and verify search & status filter
+  // Navigate back to list and verify search, status filter, and one-tap tracking button
   await page.goto('/');
   await expect(listPage.getByText('Zalando DE')).toBeVisible();
   await expect(listPage.locator('ion-badge', { hasText: 'Dropped off' })).toBeVisible();
+  await expect(listPage.getByLabel('Open tracking')).toBeVisible();
 
   await listPage.locator('ion-searchbar input').fill('boots');
   await expect(listPage.getByText('Zalando DE')).toBeVisible();

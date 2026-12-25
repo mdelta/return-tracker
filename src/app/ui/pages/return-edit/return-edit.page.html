@@ -37,6 +37,7 @@
             [label]="t('editor.trackingCode') + ' *'"
             labelPlacement="stacked"
             required
+            (ionInput)="onTrackingCodeInput($event.detail.value)"
           ></ion-input>
         </ion-item>
 
@@ -46,12 +47,18 @@
             [label]="t('editor.carrier')"
             labelPlacement="stacked"
             interface="popover"
+            (ionChange)="onCarrierChange()"
           >
-            @for (carrier of carriers; track carrier) {
-            <ion-select-option [value]="carrier">{{ t('carriers.' + carrier) }}</ion-select-option>
+            @for (carrier of carriers; track carrier.id) {
+            <ion-select-option [value]="carrier.id">{{ t('carriers.' + carrier.id) }}</ion-select-option>
             }
           </ion-select>
         </ion-item>
+        @if (detectedCarrierId(); as detectedId) {
+        <ion-note color="primary" class="detected-hint ion-padding-horizontal">
+          {{ t('editor.autoDetectedCarrier', { carrier: t('carriers.' + detectedId) }) }}
+        </ion-note>
+        }
 
         <ion-item>
           <ion-select
