@@ -21,6 +21,8 @@ import {
 import { TranslocoDirective } from '@jsverse/transloco';
 
 import {
+  BARCODE_TYPES,
+  type BarcodeType,
   DEFAULT_CARRIER_ID,
   DEFAULT_CURRENCY,
   RETURN_STATUSES,
@@ -42,6 +44,7 @@ const ERROR_KEYS: Record<ReturnValidationCode, string> = {
   invalidRefundAmount: 'editor.errors.invalidRefundAmount',
   invalidDeadline: 'editor.errors.invalidDeadline',
   invalidTrackingUrl: 'editor.errors.invalidTrackingUrl',
+  invalidBarcodeValue: 'editor.errors.invalidBarcodeValue',
 };
 
 @Component({
@@ -77,6 +80,7 @@ export class ReturnEditPage implements ViewWillEnter {
   readonly isEditing = computed(() => Boolean(this.id()));
 
   readonly carriers = this.carrierRegistry.list();
+  readonly barcodeTypes = BARCODE_TYPES;
   readonly currencies = CURRENCIES;
   readonly statuses = RETURN_STATUSES;
   readonly errorKeys = signal<string[]>([]);
@@ -87,6 +91,8 @@ export class ReturnEditPage implements ViewWillEnter {
   readonly form = this.fb.nonNullable.group({
     shopName: '',
     trackingCode: '',
+    barcodeType: '' as '' | BarcodeType,
+    barcodeValue: '',
     carrierId: DEFAULT_CARRIER_ID as string,
     status: 'created' as ReturnStatus,
     description: '',
@@ -105,6 +111,8 @@ export class ReturnEditPage implements ViewWillEnter {
       this.form.reset({
         shopName: '',
         trackingCode: '',
+        barcodeType: '',
+        barcodeValue: '',
         carrierId: DEFAULT_CARRIER_ID,
         status: 'created',
         description: '',
@@ -176,6 +184,8 @@ export class ReturnEditPage implements ViewWillEnter {
     this.form.setValue({
       shopName: existing.shopName,
       trackingCode: existing.trackingCode,
+      barcodeType: existing.barcodeType ?? '',
+      barcodeValue: existing.barcodeValue ?? '',
       carrierId: existing.carrierId,
       status: existing.status,
       description: existing.description ?? '',
@@ -195,6 +205,8 @@ export class ReturnEditPage implements ViewWillEnter {
     return {
       shopName: value.shopName,
       trackingCode,
+      barcodeType: value.barcodeType || undefined,
+      barcodeValue: value.barcodeValue || undefined,
       carrierId: value.carrierId,
       status: value.status,
       description: value.description || undefined,

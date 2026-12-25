@@ -4,10 +4,33 @@
   },
   "common": {
     "cancel": "Cancel",
+    "close": "Close",
     "save": "Save",
     "edit": "Edit",
     "delete": "Delete",
-    "all": "All"
+    "all": "All",
+    "none": "None"
+  },
+  "barcode": {
+    "present": "Present drop-off barcode",
+    "tapToPresent": "Tap to show full screen",
+    "alt": "Drop-off barcode for {{ label }}",
+    "renderError": "Could not render barcode for this value.",
+    "types": {
+      "qr": "QR Code",
+      "data_matrix": "Data Matrix",
+      "aztec": "Aztec",
+      "pdf417": "PDF417",
+      "ean13": "EAN-13",
+      "ean8": "EAN-8",
+      "upca": "UPC-A",
+      "upce": "UPC-E",
+      "code128": "Code 128",
+      "code39": "Code 39",
+      "code93": "Code 93",
+      "codabar": "Codabar",
+      "itf": "ITF"
+    }
   },
   "status": {
     "created": "Created",
@@ -73,12 +96,15 @@
     "currency": "Currency",
     "returnDeadline": "Return deadline (YYYY-MM-DD)",
     "trackingUrlOverride": "Custom tracking URL",
+    "barcodeType": "Drop-off barcode format",
+    "barcodeValue": "Barcode payload (optional, defaults to tracking code)",
     "errors": {
       "trackingCodeRequired": "Tracking / return code is required.",
       "shopNameRequired": "Shop name is required.",
       "invalidRefundAmount": "Refund amount must be zero or positive.",
       "invalidDeadline": "Return deadline must be a valid YYYY-MM-DD date.",
-      "invalidTrackingUrl": "Tracking URL must start with http:// or https://."
+      "invalidTrackingUrl": "Tracking URL must start with http:// or https://.",
+      "invalidBarcodeValue": "The code cannot be encoded with the selected barcode format."
     }
   }
 }

@@ -18,7 +18,13 @@
   <ion-content>
     @if (loaded() && !item()) {
     <p class="ion-padding">{{ t('detail.notFound') }}</p>
-    } @else if (item(); as current) {
+    } @else if (item(); as current) { @if (current.barcodeType; as barcodeType) {
+    <app-barcode-view
+      [type]="barcodeType"
+      [value]="barcodeValue(current)"
+      [label]="current.shopName"
+    ></app-barcode-view>
+    }
     <ion-list>
       <ion-item>
         <ion-label>

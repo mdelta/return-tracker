@@ -122,6 +122,30 @@
             labelPlacement="stacked"
           ></ion-input>
         </ion-item>
+
+        <ion-item>
+          <ion-select
+            formControlName="barcodeType"
+            [label]="t('editor.barcodeType')"
+            labelPlacement="stacked"
+            interface="popover"
+          >
+            <ion-select-option value="">{{ t('common.none') }}</ion-select-option>
+            @for (type of barcodeTypes; track type) {
+            <ion-select-option [value]="type">{{ t('barcode.types.' + type) }}</ion-select-option>
+            }
+          </ion-select>
+        </ion-item>
+
+        @if (form.controls.barcodeType.value) {
+        <ion-item>
+          <ion-input
+            formControlName="barcodeValue"
+            [label]="t('editor.barcodeValue')"
+            labelPlacement="stacked"
+          ></ion-input>
+        </ion-item>
+        }
       </ion-list>
 
       <div class="ion-padding">
