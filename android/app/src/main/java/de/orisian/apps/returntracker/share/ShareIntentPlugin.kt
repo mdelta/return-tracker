@@ -78,7 +78,7 @@ class ShareIntentPlugin : Plugin() {
             resolver.openInputStream(uri)?.use { input ->
                 target.outputStream().use { output -> input.copyTo(output) }
             } ?: return null
-            target.absolutePath
+            Uri.fromFile(target).toString()
         } catch (_: Exception) {
             target.delete()
             null
