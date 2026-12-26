@@ -89,11 +89,10 @@ export class ReturnEditPage implements ViewWillEnter, ViewWillLeave {
   constructor() {
     addIcons({ trashOutline });
     effect(() => {
-      if (this.viewEntered && !this.isEditing() && this.intakeFlow.prefill()) {
-        const prefill = this.intakeFlow.consumePrefill();
-        if (prefill) {
-          this.applyPrefill(prefill, false);
-        }
+      const prefill = this.intakeFlow.prefill();
+      if (this.viewEntered() && !this.isEditing() && prefill) {
+        this.intakeFlow.consumePrefill();
+        this.applyPrefill(prefill, false);
       }
     });
   }
@@ -110,7 +109,7 @@ export class ReturnEditPage implements ViewWillEnter, ViewWillLeave {
 
   private carrierManuallyChosen = false;
   private savedShopName = '';
-  private viewEntered = false;
+  private readonly viewEntered = signal(false);
 
   readonly form = this.fb.nonNullable.group({
     shopName: '',
@@ -127,7 +126,6 @@ export class ReturnEditPage implements ViewWillEnter, ViewWillLeave {
   });
 
   ionViewWillEnter(): void {
-    this.viewEntered = true;
     this.errorKeys.set([]);
     this.detectedCarrierId.set(undefined);
     this.savedShopName = '';
@@ -135,14 +133,16 @@ export class ReturnEditPage implements ViewWillEnter, ViewWillLeave {
     if (!editId) {
       const prefill = this.intakeFlow.consumePrefill();
       this.applyPrefill(prefill ?? {}, true);
+      this.viewEntered.set(true);
       return;
     }
     this.carrierManuallyChosen = true;
+    this.viewEntered.set(true);
     void this.loadExisting(editId);
   }
 
   ionViewWillLeave(): void {
-    this.viewEntered = false;
+    this.viewEntered.set(false);
   }
 
   onTrackingCodeInput(rawValue: string | number | null | undefined): void {
