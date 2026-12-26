@@ -59,12 +59,12 @@ describe('BarcodeIntakeService', () => {
   });
 
   it('falls back to trackingUrlOverride for unrecognized shared URLs', () => {
-    const prefill = service.fromSharedText('https://shop.example/returns/track/abc');
+    const prefill = service.fromSharedText('https://shop.example/returns/track(1)!');
 
     expect(prefill).toEqual({
       trackingCode: '',
       carrierId: 'other',
-      trackingUrlOverride: 'https://shop.example/returns/track/abc',
+      trackingUrlOverride: 'https://shop.example/returns/track(1)!',
     });
   });
 });

@@ -17,6 +17,7 @@ export interface SharedTextPrefill {
   trackingUrlOverride?: string;
 }
 
+const STANDALONE_URL_RE = /^https?:\/\/\S+$/i;
 const EMBEDDED_URL_RE = /https?:\/\/[^\s<>()]+/i;
 
 /**
@@ -70,9 +71,10 @@ export class BarcodeIntakeService {
       return { trackingCode: '', carrierId: DEFAULT_CARRIER_ID };
     }
 
-    const urlMatch = EMBEDDED_URL_RE.exec(trimmed);
-    if (urlMatch) {
-      const url = urlMatch[0].replace(/[.,;:!?]+$/, '');
+    const url = STANDALONE_URL_RE.test(trimmed)
+      ? trimmed
+      : EMBEDDED_URL_RE.exec(trimmed)?.[0].replace(/[.,;:!?]+$/, '');
+    if (url) {
       const fromUrl = this.carrierRegistry.detect(url);
       if (fromUrl) {
         return { trackingCode: fromUrl.trackingCode, carrierId: fromUrl.carrierId };
