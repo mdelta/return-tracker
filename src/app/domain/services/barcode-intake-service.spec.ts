@@ -39,6 +39,17 @@ describe('BarcodeIntakeService', () => {
     });
   });
 
+  it('does not include trailing prose after a shared carrier URL in the tracking code', () => {
+    const prefill = service.fromSharedText(
+      'https://www.dhl.de/de/privatkunden/pakete-empfangen/verfolgen.html?piececode=00340434161094042557 Return for Zalando',
+    );
+
+    expect(prefill).toEqual({
+      trackingCode: '00340434161094042557',
+      carrierId: 'dhl',
+    });
+  });
+
   it('falls back to trackingUrlOverride for unrecognized shared URLs', () => {
     const prefill = service.fromSharedText('https://shop.example/returns/track/abc');
 

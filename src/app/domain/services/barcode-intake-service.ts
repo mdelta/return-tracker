@@ -70,19 +70,19 @@ export class BarcodeIntakeService {
       return { trackingCode: '', carrierId: DEFAULT_CARRIER_ID };
     }
 
-    const direct = this.carrierRegistry.detect(trimmed);
-    if (direct) {
-      return { trackingCode: direct.trackingCode, carrierId: direct.carrierId };
-    }
-
     const urlMatch = EMBEDDED_URL_RE.exec(trimmed);
     if (urlMatch) {
-      const url = urlMatch[0];
+      const url = urlMatch[0].replace(/[.,;:!?]+$/, '');
       const fromUrl = this.carrierRegistry.detect(url);
       if (fromUrl) {
         return { trackingCode: fromUrl.trackingCode, carrierId: fromUrl.carrierId };
       }
       return { trackingCode: '', carrierId: DEFAULT_CARRIER_ID, trackingUrlOverride: url };
+    }
+
+    const direct = this.carrierRegistry.detect(trimmed);
+    if (direct) {
+      return { trackingCode: direct.trackingCode, carrierId: direct.carrierId };
     }
 
     return { trackingCode: trimmed, carrierId: DEFAULT_CARRIER_ID };
