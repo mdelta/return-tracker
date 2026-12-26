@@ -14,6 +14,14 @@ describe('BarcodeIntakeService', () => {
     expect(candidate.barcodeValue).toBe(url);
   });
 
+  it('preserves raw barcodeValue on unrecognized drop-off barcodes even when trackingCode matches initially', () => {
+    const candidate = service.toCandidate({ type: 'qr', value: 'RET-99887766' });
+
+    expect(candidate.matchedCarrier).toBe(false);
+    expect(candidate.trackingCode).toBe('RET-99887766');
+    expect(candidate.barcodeValue).toBe('RET-99887766');
+  });
+
   it('ranks DACH carrier matches ahead of unrecognized shipping label barcodes and deduplicates', () => {
     const ranked = service.rankBarcodes([
       { type: 'code128', value: 'ROUTING-42010115' },

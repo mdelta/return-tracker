@@ -42,7 +42,7 @@ export class BarcodeIntakeService {
     return {
       barcode,
       trackingCode,
-      barcodeValue: barcode.value !== trackingCode ? barcode.value : undefined,
+      barcodeValue: barcode.value,
       carrierId: DEFAULT_CARRIER_ID,
       matchedCarrier: false,
     };
