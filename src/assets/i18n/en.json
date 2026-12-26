@@ -32,6 +32,19 @@
       "itf": "ITF"
     }
   },
+  "intake": {
+    "addSheetHeader": "Add return",
+    "scanBarcode": "Scan barcode",
+    "importFromImage": "Import from image",
+    "enterManually": "Enter manually",
+    "chooseBarcodeHeader": "Multiple barcodes found",
+    "chooseBarcodeMessage": "Select the return or tracking barcode to use:",
+    "useSelected": "Use selected",
+    "noBarcodeFound": "No barcode detected in the image. You can enter the code manually.",
+    "scannerInstalling": "Google barcode scanner is downloading in the background. Please try again in a moment.",
+    "scanFailed": "Could not scan barcode.",
+    "imageReadFailed": "Could not read barcodes from the selected image."
+  },
   "status": {
     "created": "Created",
     "dropped_off": "Dropped off",

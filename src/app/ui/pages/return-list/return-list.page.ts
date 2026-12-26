@@ -29,6 +29,7 @@ import { RETURN_STATUSES, type ReturnItem, type ReturnStatus } from '../../../do
 import { CarrierRegistry } from '../../../domain/services/carrier-registry';
 import { ReturnService } from '../../../domain/services/return-service';
 import { EXTERNAL_LAUNCHER } from '../../../infrastructure/providers';
+import { IntakeFlowService } from '../../intake/intake-flow.service';
 
 @Component({
   selector: 'app-return-list',
@@ -61,6 +62,7 @@ export class ReturnListPage implements ViewWillEnter {
   private readonly returnService = inject(ReturnService);
   private readonly carrierRegistry = inject(CarrierRegistry);
   private readonly launcher = inject(EXTERNAL_LAUNCHER);
+  private readonly intakeFlow = inject(IntakeFlowService);
 
   readonly statuses = RETURN_STATUSES;
   readonly items = signal<ReturnItem[]>([]);
@@ -105,6 +107,10 @@ export class ReturnListPage implements ViewWillEnter {
 
   trackingUrl(item: ReturnItem): string | undefined {
     return this.carrierRegistry.resolveTrackingUrl(item);
+  }
+
+  async onAddClick(): Promise<void> {
+    await this.intakeFlow.openAddOptions();
   }
 
   async openTracking(item: ReturnItem, event: Event): Promise<void> {

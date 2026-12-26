@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import {
@@ -39,6 +39,7 @@ import {
   ReturnValidationError,
   type ReturnValidationCode,
 } from '../../../domain/services/return-service';
+import { IntakeFlowService } from '../../intake/intake-flow.service';
 
 const CURRENCIES = ['EUR', 'CHF', 'USD', 'GBP'] as const;
 
@@ -82,9 +83,18 @@ export class ReturnEditPage implements ViewWillEnter {
   private readonly router = inject(Router);
   private readonly alertController = inject(AlertController);
   private readonly transloco = inject(TranslocoService);
+  private readonly intakeFlow = inject(IntakeFlowService);
 
   constructor() {
     addIcons({ trashOutline });
+    effect(() => {
+      if (!this.isEditing() && this.intakeFlow.prefill()) {
+        const prefill = this.intakeFlow.consumePrefill();
+        if (prefill) {
+          this.applyPrefill(prefill);
+        }
+      }
+    });
   }
 
   readonly id = input<string | undefined>(undefined);
@@ -120,20 +130,8 @@ export class ReturnEditPage implements ViewWillEnter {
     this.savedShopName = '';
     const editId = this.id();
     if (!editId) {
-      this.carrierManuallyChosen = false;
-      this.form.reset({
-        shopName: '',
-        trackingCode: '',
-        barcodeType: '',
-        barcodeValue: '',
-        carrierId: DEFAULT_CARRIER_ID,
-        status: 'created',
-        description: '',
-        refundAmount: '',
-        currency: DEFAULT_CURRENCY,
-        returnDeadline: '',
-        trackingUrlOverride: '',
-      });
+      const prefill = this.intakeFlow.consumePrefill();
+      this.applyPrefill(prefill ?? {});
       return;
     }
     this.carrierManuallyChosen = true;
@@ -164,6 +162,31 @@ export class ReturnEditPage implements ViewWillEnter {
   onCarrierChange(): void {
     this.carrierManuallyChosen = true;
     this.detectedCarrierId.set(undefined);
+  }
+
+  private applyPrefill(prefill: {
+    trackingCode?: string;
+    barcodeType?: BarcodeType;
+    barcodeValue?: string;
+    carrierId?: string;
+    trackingUrlOverride?: string;
+  }): void {
+    const carrierId = prefill.carrierId ?? DEFAULT_CARRIER_ID;
+    this.carrierManuallyChosen = false;
+    this.detectedCarrierId.set(carrierId !== DEFAULT_CARRIER_ID ? carrierId : undefined);
+    this.form.reset({
+      shopName: '',
+      trackingCode: prefill.trackingCode ?? '',
+      barcodeType: prefill.barcodeType ?? '',
+      barcodeValue: prefill.barcodeValue ?? '',
+      carrierId,
+      status: 'created',
+      description: '',
+      refundAmount: '',
+      currency: DEFAULT_CURRENCY,
+      returnDeadline: '',
+      trackingUrlOverride: prefill.trackingUrlOverride ?? '',
+    });
   }
 
   async confirmDelete(): Promise<void> {
