@@ -138,6 +138,12 @@ export class IntakeFlowService {
       return;
     }
 
+    if (!payload.path) {
+      await this.showToast('intake.imageReadFailed');
+      await this.openEditor({});
+      return;
+    }
+
     try {
       const barcodes = await this.scanner.readFromImage(payload.path);
       await this.handleDecodedBarcodes(barcodes);

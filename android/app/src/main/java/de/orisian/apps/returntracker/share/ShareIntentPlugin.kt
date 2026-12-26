@@ -55,10 +55,10 @@ class ShareIntentPlugin : Plugin() {
             mimeType.startsWith("image/") -> {
                 val uri = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java) ?: return
                 ioExecutor.execute {
-                    val cachedUri = copyStreamToCache(uri) ?: return@execute
+                    val cachedUri = copyStreamToCache(uri)
                     val payload = JSObject().apply {
                         put("kind", "image")
-                        put("path", cachedUri)
+                        put("path", cachedUri ?: "")
                         put("mimeType", mimeType)
                     }
                     deliverPayload(payload, emit = true)
