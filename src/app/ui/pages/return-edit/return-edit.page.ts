@@ -19,6 +19,7 @@ import {
   IonTitle,
   IonToolbar,
   type ViewWillEnter,
+  type ViewWillLeave,
 } from '@ionic/angular';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { addIcons } from 'ionicons';
@@ -76,7 +77,7 @@ const ERROR_KEYS: Record<ReturnValidationCode, string> = {
     TranslocoDirective,
   ],
 })
-export class ReturnEditPage implements ViewWillEnter {
+export class ReturnEditPage implements ViewWillEnter, ViewWillLeave {
   private readonly fb = inject(FormBuilder);
   private readonly returnService = inject(ReturnService);
   private readonly carrierRegistry = inject(CarrierRegistry);
@@ -88,10 +89,10 @@ export class ReturnEditPage implements ViewWillEnter {
   constructor() {
     addIcons({ trashOutline });
     effect(() => {
-      if (!this.isEditing() && this.intakeFlow.prefill()) {
+      if (this.viewEntered && !this.isEditing() && this.intakeFlow.prefill()) {
         const prefill = this.intakeFlow.consumePrefill();
         if (prefill) {
-          this.applyPrefill(prefill);
+          this.applyPrefill(prefill, false);
         }
       }
     });
@@ -109,6 +110,7 @@ export class ReturnEditPage implements ViewWillEnter {
 
   private carrierManuallyChosen = false;
   private savedShopName = '';
+  private viewEntered = false;
 
   readonly form = this.fb.nonNullable.group({
     shopName: '',
@@ -125,17 +127,22 @@ export class ReturnEditPage implements ViewWillEnter {
   });
 
   ionViewWillEnter(): void {
+    this.viewEntered = true;
     this.errorKeys.set([]);
     this.detectedCarrierId.set(undefined);
     this.savedShopName = '';
     const editId = this.id();
     if (!editId) {
       const prefill = this.intakeFlow.consumePrefill();
-      this.applyPrefill(prefill ?? {});
+      this.applyPrefill(prefill ?? {}, true);
       return;
     }
     this.carrierManuallyChosen = true;
     void this.loadExisting(editId);
+  }
+
+  ionViewWillLeave(): void {
+    this.viewEntered = false;
   }
 
   onTrackingCodeInput(rawValue: string | number | null | undefined): void {
@@ -164,28 +171,38 @@ export class ReturnEditPage implements ViewWillEnter {
     this.detectedCarrierId.set(undefined);
   }
 
-  private applyPrefill(prefill: {
-    trackingCode?: string;
-    barcodeType?: BarcodeType;
-    barcodeValue?: string;
-    carrierId?: string;
-    trackingUrlOverride?: string;
-  }): void {
+  private applyPrefill(
+    prefill: {
+      trackingCode?: string;
+      barcodeType?: BarcodeType;
+      barcodeValue?: string;
+      carrierId?: string;
+      trackingUrlOverride?: string;
+    },
+    resetAll: boolean,
+  ): void {
     const carrierId = prefill.carrierId ?? DEFAULT_CARRIER_ID;
     this.carrierManuallyChosen = false;
     this.detectedCarrierId.set(carrierId !== DEFAULT_CARRIER_ID ? carrierId : undefined);
-    this.form.reset({
-      shopName: '',
+    const intakeFields = {
       trackingCode: prefill.trackingCode ?? '',
-      barcodeType: prefill.barcodeType ?? '',
+      barcodeType: prefill.barcodeType ?? ('' as '' | BarcodeType),
       barcodeValue: prefill.barcodeValue ?? '',
       carrierId,
+      trackingUrlOverride: prefill.trackingUrlOverride ?? '',
+    };
+    if (!resetAll) {
+      this.form.patchValue(intakeFields);
+      return;
+    }
+    this.form.reset({
+      shopName: '',
+      ...intakeFields,
       status: 'created',
       description: '',
       refundAmount: '',
       currency: DEFAULT_CURRENCY,
       returnDeadline: '',
-      trackingUrlOverride: prefill.trackingUrlOverride ?? '',
     });
   }
 
