@@ -140,7 +140,7 @@ export class IntakeFlowService {
 
     if (!payload.path) {
       await this.showToast('intake.imageReadFailed');
-      await this.openEditor({});
+      await this.openEditor();
       return;
     }
 
@@ -149,7 +149,7 @@ export class IntakeFlowService {
       await this.handleDecodedBarcodes(barcodes);
     } catch {
       await this.showToast('intake.imageReadFailed');
-      await this.openEditor({});
+      await this.openEditor();
     }
   }
 
@@ -157,7 +157,7 @@ export class IntakeFlowService {
     const candidates = this.intakeService.rankBarcodes(barcodes);
     if (candidates.length === 0) {
       await this.showToast('intake.noBarcodeFound');
-      await this.openEditor({});
+      await this.openEditor();
       return;
     }
     if (candidates.length === 1) {
@@ -211,8 +211,10 @@ export class IntakeFlowService {
     });
   }
 
-  private async openEditor(prefill: ReturnPrefill): Promise<void> {
-    this.prefill.set(prefill);
+  private async openEditor(prefill?: ReturnPrefill): Promise<void> {
+    if (prefill) {
+      this.prefill.set(prefill);
+    }
     await this.router.navigate(['/returns/new']);
   }
 
