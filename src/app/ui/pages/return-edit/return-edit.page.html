@@ -151,6 +151,47 @@
             labelPlacement="stacked"
           ></ion-input>
         </ion-item>
+
+        <ion-list-header>
+          <ion-note>{{ t('photos.sectionTitle') }}</ion-note>
+        </ion-list-header>
+
+        @for (photo of photos(); track photo.id) {
+        <ion-item>
+          <ion-thumbnail slot="start" class="photo-thumb" (click)="viewPhoto(photo)">
+            @if (photo.id | photoUrl | async; as src) {
+            <img [src]="src" [alt]="t('photos.roles.' + photo.role)" />
+            }
+          </ion-thumbnail>
+          <ion-select
+            [label]="t('photos.role')"
+            labelPlacement="stacked"
+            interface="popover"
+            [value]="photo.role"
+            (ionChange)="onPhotoRoleChange(photo.id, $event.detail.value)"
+          >
+            @for (role of photoRoles; track role) {
+            <ion-select-option [value]="role">{{ t('photos.roles.' + role) }}</ion-select-option>
+            }
+          </ion-select>
+          <ion-button
+            slot="end"
+            fill="clear"
+            color="danger"
+            [attr.aria-label]="t('photos.remove')"
+            (click)="removePhoto(photo.id)"
+          >
+            <ion-icon slot="icon-only" name="trash-outline"></ion-icon>
+          </ion-button>
+        </ion-item>
+        }
+
+        <ion-item lines="none">
+          <ion-button fill="outline" size="small" type="button" (click)="openAddPhotoOptions()">
+            <ion-icon slot="start" name="camera-outline"></ion-icon>
+            {{ t('photos.add') }}
+          </ion-button>
+        </ion-item>
       </ion-list>
 
       <div class="ion-padding">

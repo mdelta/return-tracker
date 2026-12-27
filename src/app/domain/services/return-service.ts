@@ -1,6 +1,8 @@
 import {
   DEFAULT_CARRIER_ID,
   DEFAULT_CURRENCY,
+  type Photo,
+  type PhotoDraft,
   type ReturnDraft,
   type ReturnFilter,
   type ReturnItem,
@@ -9,9 +11,11 @@ import {
 } from '../model/return-item';
 import type { Clock } from '../ports/clock';
 import type { IdGenerator } from '../ports/id-generator';
+import type { PhotoStore } from '../ports/photo-store';
 import type { ReturnRepository } from '../ports/return-repository';
 
 import { barcodeValueOf, isValidBarcodeValue } from './barcode-value';
+import { pruneUnusedPhotos } from './photo-service';
 
 export type ReturnValidationCode =
   | 'trackingCodeRequired'
@@ -43,6 +47,7 @@ export class ReturnService {
     private readonly repository: ReturnRepository,
     private readonly clock: Clock,
     private readonly ids: IdGenerator,
+    private readonly photoStore?: PhotoStore,
   ) {}
 
   async list(filter?: ReturnFilter): Promise<ReturnItem[]> {
@@ -58,17 +63,19 @@ export class ReturnService {
   async create(draft: ReturnDraft): Promise<ReturnItem> {
     const normalized = validateAndNormalize(draft);
     const now = this.clock.now();
+    const id = this.ids.next();
     const item: ReturnItem = {
-      id: this.ids.next(),
+      id,
       ...normalized,
       status: draft.status ?? 'created',
       statusSource: 'manual',
       archived: draft.archived ?? false,
-      photos: [],
+      photos: normalizePhotos(id, draft.photos ?? []),
       createdAt: now,
       updatedAt: now,
     };
     await this.repository.save(item);
+    await this.pruneOrphans();
     return item;
   }
 
@@ -84,9 +91,11 @@ export class ReturnService {
       statusSource: statusChanged ? 'manual' : existing.statusSource,
       carrierStatusText: statusChanged ? undefined : existing.carrierStatusText,
       archived: draft.archived ?? existing.archived,
+      photos: draft.photos !== undefined ? normalizePhotos(id, draft.photos) : existing.photos,
       updatedAt: this.clock.now(),
     };
     await this.repository.save(updated);
+    await this.pruneOrphans();
     return updated;
   }
 
@@ -123,8 +132,44 @@ export class ReturnService {
     return updated;
   }
 
+  async addPhoto(id: string, photo: PhotoDraft): Promise<ReturnItem> {
+    const existing = await this.requireExisting(id);
+    const nextPhotos = normalizePhotos(id, [...existing.photos, photo]);
+    const updated: ReturnItem = {
+      ...existing,
+      photos: nextPhotos,
+      updatedAt: this.clock.now(),
+    };
+    await this.repository.save(updated);
+    await this.pruneOrphans();
+    return updated;
+  }
+
+  async removePhoto(id: string, photoId: string): Promise<ReturnItem> {
+    const existing = await this.requireExisting(id);
+    const remaining = existing.photos.filter((photo) => photo.id !== photoId);
+    if (remaining.length === existing.photos.length) {
+      return existing;
+    }
+    const updated: ReturnItem = {
+      ...existing,
+      photos: normalizePhotos(id, remaining),
+      updatedAt: this.clock.now(),
+    };
+    await this.repository.save(updated);
+    await this.pruneOrphans();
+    return updated;
+  }
+
   async delete(id: string): Promise<void> {
     await this.repository.delete(id);
+    await this.pruneOrphans();
+  }
+
+  private async pruneOrphans(): Promise<void> {
+    if (this.photoStore) {
+      await pruneUnusedPhotos(this.repository, this.photoStore);
+    }
   }
 
   private async requireExisting(id: string): Promise<ReturnItem> {
@@ -134,6 +179,24 @@ export class ReturnService {
     }
     return existing;
   }
+}
+
+function normalizePhotos(returnItemId: string, photos: readonly PhotoDraft[]): Photo[] {
+  const seen = new Set<string>();
+  const normalized: Photo[] = [];
+  for (const photo of photos) {
+    if (!photo.id || seen.has(photo.id)) {
+      continue;
+    }
+    seen.add(photo.id);
+    normalized.push({
+      id: photo.id,
+      returnItemId,
+      role: photo.role,
+      position: normalized.length,
+    });
+  }
+  return normalized;
 }
 
 function validateAndNormalize(draft: ReturnDraft) {

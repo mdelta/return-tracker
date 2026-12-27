@@ -45,6 +45,21 @@
     "scanFailed": "Could not scan barcode.",
     "imageReadFailed": "Could not read barcodes from the selected image."
   },
+  "photos": {
+    "sectionTitle": "Photos",
+    "add": "Add photo",
+    "addSheetHeader": "Add photo",
+    "takePhoto": "Take photo",
+    "chooseFromGallery": "Choose from gallery",
+    "captureFailed": "Could not attach photo.",
+    "remove": "Remove photo",
+    "role": "Photo type",
+    "roles": {
+      "receipt": "Drop-off receipt",
+      "label": "Return label",
+      "other": "Other"
+    }
+  },
   "status": {
     "created": "Created",
     "dropped_off": "Dropped off",

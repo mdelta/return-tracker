@@ -5,10 +5,11 @@ import { TranslocoService } from '@jsverse/transloco';
 import { addIcons } from 'ionicons';
 import { createOutline, imageOutline, scanOutline } from 'ionicons/icons';
 
-import type { BarcodeType } from '../../domain/model/return-item';
+import type { BarcodeType, PhotoDraft } from '../../domain/model/return-item';
 import { type ScannedBarcode, ScannerNotReadyError } from '../../domain/ports/barcode-scanner';
 import type { SharedPayload } from '../../domain/ports/share-intake';
 import { type BarcodeCandidate, BarcodeIntakeService } from '../../domain/services/barcode-intake-service';
+import { PhotoService } from '../../domain/services/photo-service';
 import { BARCODE_SCANNER, SHARE_INTAKE } from '../../infrastructure/providers';
 
 export interface ReturnPrefill {
@@ -17,6 +18,7 @@ export interface ReturnPrefill {
   barcodeValue?: string;
   carrierId?: string;
   trackingUrlOverride?: string;
+  photos?: readonly PhotoDraft[];
 }
 
 /**
@@ -28,6 +30,7 @@ export class IntakeFlowService {
   private readonly scanner = inject(BARCODE_SCANNER);
   private readonly shareIntake = inject(SHARE_INTAKE);
   private readonly intakeService = inject(BarcodeIntakeService);
+  private readonly photoService = inject(PhotoService);
   private readonly actionSheetController = inject(ActionSheetController);
   private readonly alertController = inject(AlertController);
   private readonly toastController = inject(ToastController);
@@ -121,11 +124,12 @@ export class IntakeFlowService {
 
   async importFromImage(): Promise<void> {
     try {
-      const barcodes = await this.scanner.pickImageAndRead();
-      if (barcodes === undefined) {
+      const picked = await this.scanner.pickImageAndRead();
+      if (picked === undefined) {
         return;
       }
-      await this.handleDecodedBarcodes(barcodes);
+      const labelPhoto = await this.tryAttachLabelPhoto(picked.path);
+      await this.handleDecodedBarcodes(picked.barcodes, labelPhoto);
     } catch {
       await this.showToast('intake.imageReadFailed');
     }
@@ -144,30 +148,31 @@ export class IntakeFlowService {
       return;
     }
 
+    const labelPhoto = await this.tryAttachLabelPhoto(payload.path);
     try {
       const barcodes = await this.scanner.readFromImage(payload.path);
-      await this.handleDecodedBarcodes(barcodes);
+      await this.handleDecodedBarcodes(barcodes, labelPhoto);
     } catch {
       await this.showToast('intake.imageReadFailed');
-      await this.openEditor();
+      await this.openEditor(labelPhoto ? { photos: [labelPhoto] } : undefined);
     }
   }
 
-  private async handleDecodedBarcodes(barcodes: readonly ScannedBarcode[]): Promise<void> {
+  private async handleDecodedBarcodes(barcodes: readonly ScannedBarcode[], labelPhoto?: PhotoDraft): Promise<void> {
     const candidates = this.intakeService.rankBarcodes(barcodes);
     if (candidates.length === 0) {
       await this.showToast('intake.noBarcodeFound');
-      await this.openEditor();
+      await this.openEditor(labelPhoto ? { photos: [labelPhoto] } : undefined);
       return;
     }
     if (candidates.length === 1) {
-      await this.openEditorWithCandidate(candidates[0]);
+      await this.openEditorWithCandidate(candidates[0], labelPhoto);
       return;
     }
-    await this.presentBarcodeChooser(candidates);
+    await this.presentBarcodeChooser(candidates, labelPhoto);
   }
 
-  private async presentBarcodeChooser(candidates: readonly BarcodeCandidate[]): Promise<void> {
+  private async presentBarcodeChooser(candidates: readonly BarcodeCandidate[], labelPhoto?: PhotoDraft): Promise<void> {
     const alert = await this.alertController.create({
       header: this.transloco.translate('intake.chooseBarcodeHeader'),
       message: this.transloco.translate('intake.chooseBarcodeMessage'),
@@ -184,7 +189,7 @@ export class IntakeFlowService {
           handler: (selectedIndex: string) => {
             const chosen = candidates[Number(selectedIndex)];
             if (chosen) {
-              void this.openEditorWithCandidate(chosen);
+              void this.openEditorWithCandidate(chosen, labelPhoto);
             }
           },
         },
@@ -202,13 +207,23 @@ export class IntakeFlowService {
     return `${candidate.trackingCode} (${format})`;
   }
 
-  private async openEditorWithCandidate(candidate: BarcodeCandidate): Promise<void> {
+  private async openEditorWithCandidate(candidate: BarcodeCandidate, labelPhoto?: PhotoDraft): Promise<void> {
     await this.openEditor({
       trackingCode: candidate.trackingCode,
       barcodeType: candidate.barcode.type,
       barcodeValue: candidate.barcodeValue,
       carrierId: candidate.carrierId,
+      photos: labelPhoto ? [labelPhoto] : undefined,
     });
+  }
+
+  private async tryAttachLabelPhoto(uri: string): Promise<PhotoDraft | undefined> {
+    try {
+      const id = await this.photoService.ingestUri(uri);
+      return id ? { id, role: 'label' } : undefined;
+    } catch {
+      return undefined;
+    }
   }
 
   private async openEditor(prefill?: ReturnPrefill): Promise<void> {

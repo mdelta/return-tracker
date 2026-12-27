@@ -90,6 +90,29 @@
       }
     </ion-list>
 
+    <ion-list-header>
+      <ion-note>{{ t('photos.sectionTitle') }}</ion-note>
+    </ion-list-header>
+
+    <div class="photos-section ion-padding-horizontal">
+      @if (current.photos.length > 0) {
+      <div class="photo-grid">
+        @for (photo of current.photos; track photo.id) {
+        <button type="button" class="photo-card" (click)="viewPhoto(photo)">
+          @if (photo.id | photoUrl | async; as src) {
+          <img [src]="src" [alt]="t('photos.roles.' + photo.role)" />
+          }
+          <span class="photo-role">{{ t('photos.roles.' + photo.role) }}</span>
+        </button>
+        }
+      </div>
+      }
+      <ion-button fill="outline" size="small" (click)="openAddPhotoOptions()">
+        <ion-icon slot="start" name="camera-outline"></ion-icon>
+        {{ t('photos.add') }}
+      </ion-button>
+    </div>
+
     <div class="actions ion-padding">
       @if (trackingUrl()) {
       <ion-button expand="block" (click)="openTracking()">

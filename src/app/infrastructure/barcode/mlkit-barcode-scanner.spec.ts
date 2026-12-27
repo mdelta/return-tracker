@@ -59,10 +59,13 @@ describe('MlKitBarcodeScanner', () => {
       ],
     });
 
-    await expect(scanner.pickImageAndRead()).resolves.toEqual([
-      { type: 'code128', value: '00340434161094042557' },
-      { type: 'data_matrix', value: 'DM-999' },
-    ]);
+    await expect(scanner.pickImageAndRead()).resolves.toEqual({
+      path: '/tmp/label.png',
+      barcodes: [
+        { type: 'code128', value: '00340434161094042557' },
+        { type: 'data_matrix', value: 'DM-999' },
+      ],
+    });
   });
 
   it('returns undefined when image picker is canceled', async () => {
