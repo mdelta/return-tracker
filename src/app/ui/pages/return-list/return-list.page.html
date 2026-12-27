@@ -85,7 +85,7 @@
     }
 
     <ion-fab slot="fixed" vertical="bottom" horizontal="end">
-      <ion-fab-button routerLink="/returns/new" [attr.aria-label]="t('list.addReturn')">
+      <ion-fab-button (click)="onAddClick()" [attr.aria-label]="t('list.addReturn')">
         <ion-icon name="add"></ion-icon>
       </ion-fab-button>
     </ion-fab>

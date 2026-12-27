@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import {
@@ -19,6 +19,7 @@ import {
   IonTitle,
   IonToolbar,
   type ViewWillEnter,
+  type ViewWillLeave,
 } from '@ionic/angular';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { addIcons } from 'ionicons';
@@ -39,6 +40,7 @@ import {
   ReturnValidationError,
   type ReturnValidationCode,
 } from '../../../domain/services/return-service';
+import { IntakeFlowService } from '../../intake/intake-flow.service';
 
 const CURRENCIES = ['EUR', 'CHF', 'USD', 'GBP'] as const;
 
@@ -75,16 +77,24 @@ const ERROR_KEYS: Record<ReturnValidationCode, string> = {
     TranslocoDirective,
   ],
 })
-export class ReturnEditPage implements ViewWillEnter {
+export class ReturnEditPage implements ViewWillEnter, ViewWillLeave {
   private readonly fb = inject(FormBuilder);
   private readonly returnService = inject(ReturnService);
   private readonly carrierRegistry = inject(CarrierRegistry);
   private readonly router = inject(Router);
   private readonly alertController = inject(AlertController);
   private readonly transloco = inject(TranslocoService);
+  private readonly intakeFlow = inject(IntakeFlowService);
 
   constructor() {
     addIcons({ trashOutline });
+    effect(() => {
+      const prefill = this.intakeFlow.prefill();
+      if (this.viewEntered() && !this.isEditing() && prefill) {
+        this.intakeFlow.consumePrefill();
+        this.applyPrefill(prefill, false);
+      }
+    });
   }
 
   readonly id = input<string | undefined>(undefined);
@@ -99,6 +109,7 @@ export class ReturnEditPage implements ViewWillEnter {
 
   private carrierManuallyChosen = false;
   private savedShopName = '';
+  private readonly viewEntered = signal(false);
 
   readonly form = this.fb.nonNullable.group({
     shopName: '',
@@ -120,24 +131,18 @@ export class ReturnEditPage implements ViewWillEnter {
     this.savedShopName = '';
     const editId = this.id();
     if (!editId) {
-      this.carrierManuallyChosen = false;
-      this.form.reset({
-        shopName: '',
-        trackingCode: '',
-        barcodeType: '',
-        barcodeValue: '',
-        carrierId: DEFAULT_CARRIER_ID,
-        status: 'created',
-        description: '',
-        refundAmount: '',
-        currency: DEFAULT_CURRENCY,
-        returnDeadline: '',
-        trackingUrlOverride: '',
-      });
+      const prefill = this.intakeFlow.consumePrefill();
+      this.applyPrefill(prefill ?? {}, true);
+      this.viewEntered.set(true);
       return;
     }
     this.carrierManuallyChosen = true;
+    this.viewEntered.set(true);
     void this.loadExisting(editId);
+  }
+
+  ionViewWillLeave(): void {
+    this.viewEntered.set(false);
   }
 
   onTrackingCodeInput(rawValue: string | number | null | undefined): void {
@@ -164,6 +169,41 @@ export class ReturnEditPage implements ViewWillEnter {
   onCarrierChange(): void {
     this.carrierManuallyChosen = true;
     this.detectedCarrierId.set(undefined);
+  }
+
+  private applyPrefill(
+    prefill: {
+      trackingCode?: string;
+      barcodeType?: BarcodeType;
+      barcodeValue?: string;
+      carrierId?: string;
+      trackingUrlOverride?: string;
+    },
+    resetAll: boolean,
+  ): void {
+    const carrierId = prefill.carrierId ?? DEFAULT_CARRIER_ID;
+    this.carrierManuallyChosen = false;
+    this.detectedCarrierId.set(carrierId !== DEFAULT_CARRIER_ID ? carrierId : undefined);
+    const intakeFields = {
+      trackingCode: prefill.trackingCode ?? '',
+      barcodeType: prefill.barcodeType ?? ('' as '' | BarcodeType),
+      barcodeValue: prefill.barcodeValue ?? '',
+      carrierId,
+      trackingUrlOverride: prefill.trackingUrlOverride ?? '',
+    };
+    if (!resetAll) {
+      this.form.patchValue(intakeFields);
+      return;
+    }
+    this.form.reset({
+      shopName: '',
+      ...intakeFields,
+      status: 'created',
+      description: '',
+      refundAmount: '',
+      currency: DEFAULT_CURRENCY,
+      returnDeadline: '',
+    });
   }
 
   async confirmDelete(): Promise<void> {
