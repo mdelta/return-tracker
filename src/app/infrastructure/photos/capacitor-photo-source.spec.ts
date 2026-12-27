@@ -14,17 +14,36 @@ describe('CapacitorPhotoSource', () => {
       readFile: vi.fn(),
     };
     const fetchUrl = vi.fn();
-    return { camera, filesystem, fetchUrl, source: new CapacitorPhotoSource(camera, filesystem, fetchUrl) };
+    const revokeObjectUrl = vi.fn();
+    return {
+      camera,
+      filesystem,
+      fetchUrl,
+      revokeObjectUrl,
+      source: new CapacitorPhotoSource(camera, filesystem, fetchUrl, revokeObjectUrl),
+    };
   }
 
-  it('fetches captured camera photo bytes via webPath', async () => {
-    const { camera, fetchUrl, source } = makeSource();
+  it('fetches captured camera photo bytes via webPath and revokes blob URLs', async () => {
+    const { camera, fetchUrl, revokeObjectUrl, source } = makeSource();
     vi.mocked(camera.takePhoto).mockResolvedValue({
       webPath: 'blob:camera-1',
     } as never);
     fetchUrl.mockResolvedValue({ arrayBuffer: async () => new Uint8Array([7, 8, 9]).buffer });
 
     await expect(source.pick('camera')).resolves.toEqual(new Uint8Array([7, 8, 9]));
+    expect(revokeObjectUrl).toHaveBeenCalledWith('blob:camera-1');
+  });
+
+  it('does not revoke non-blob Capacitor webPath URLs', async () => {
+    const { camera, fetchUrl, revokeObjectUrl, source } = makeSource();
+    vi.mocked(camera.takePhoto).mockResolvedValue({
+      webPath: 'https://localhost/_capacitor_file_/photo.jpg',
+    } as never);
+    fetchUrl.mockResolvedValue({ arrayBuffer: async () => new Uint8Array([4, 5]).buffer });
+
+    await expect(source.pick('camera')).resolves.toEqual(new Uint8Array([4, 5]));
+    expect(revokeObjectUrl).not.toHaveBeenCalled();
   });
 
   it('returns undefined when camera or gallery is canceled', async () => {

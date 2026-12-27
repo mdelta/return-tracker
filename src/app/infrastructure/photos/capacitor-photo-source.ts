@@ -15,6 +15,7 @@ export class CapacitorPhotoSource implements PhotoSource {
     private readonly camera: Pick<CameraPlugin, 'takePhoto' | 'chooseFromGallery'>,
     private readonly filesystem: Pick<FilesystemPlugin, 'readFile'>,
     private readonly fetchUrl: (url: string) => Promise<Pick<Response, 'arrayBuffer'>> = (url) => fetch(url),
+    private readonly revokeObjectUrl: (url: string) => void = (url) => URL.revokeObjectURL(url),
   ) {}
 
   async pick(source: PhotoSourceKind): Promise<Uint8Array | undefined> {
@@ -48,7 +49,13 @@ export class CapacitorPhotoSource implements PhotoSource {
 
   private async readResult(result: MediaResult): Promise<Uint8Array | undefined> {
     if (result.webPath) {
-      return new Uint8Array(await (await this.fetchUrl(result.webPath)).arrayBuffer());
+      try {
+        return new Uint8Array(await (await this.fetchUrl(result.webPath)).arrayBuffer());
+      } finally {
+        if (result.webPath.startsWith('blob:')) {
+          this.revokeObjectUrl(result.webPath);
+        }
+      }
     }
     return result.thumbnail ? fromBase64(result.thumbnail) : undefined;
   }
