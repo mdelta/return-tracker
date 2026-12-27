@@ -19,15 +19,18 @@ function jpegSof0(width: number, height: number): Uint8Array {
 }
 
 describe('CanvasImageProcessor', () => {
-  it('scales images proportionally into a JPEG blob and closes the decoded bitmap', async () => {
-    const drawImage = vi.fn();
+  it('scales images proportionally into a JPEG blob over a white background and closes the decoded bitmap', async () => {
+    const ops: string[] = [];
+    const fillRect = vi.fn(() => ops.push('fillRect'));
+    const drawImage = vi.fn(() => ops.push('drawImage'));
+    const context = { fillStyle: '', fillRect, drawImage };
     const toBlob = vi.fn((cb: BlobCallback, _type?: string, _quality?: number) => {
       cb(new Blob([new Uint8Array([0xff, 0xd8])], { type: 'image/jpeg' }));
     });
     const canvas = {
       width: 0,
       height: 0,
-      getContext: vi.fn(() => ({ drawImage })),
+      getContext: vi.fn(() => context),
       toBlob,
     };
     const close = vi.fn();
@@ -42,7 +45,10 @@ describe('CanvasImageProcessor', () => {
 
     expect(canvas.width).toBe(1600);
     expect(canvas.height).toBe(800);
+    expect(context.fillStyle).toBe('#ffffff');
+    expect(fillRect).toHaveBeenCalledWith(0, 0, 1600, 800);
     expect(drawImage).toHaveBeenCalledWith(bitmap, 0, 0, 1600, 800);
+    expect(ops).toEqual(['fillRect', 'drawImage']);
     expect(toBlob).toHaveBeenCalledWith(expect.any(Function), 'image/jpeg', 0.8);
     expect(close).toHaveBeenCalledTimes(1);
     expect(output).toEqual(new Uint8Array([0xff, 0xd8]));

@@ -32,6 +32,8 @@ export class CanvasImageProcessor implements ImageProcessor {
       if (!context) {
         throw new Error('Canvas 2D context unavailable');
       }
+      context.fillStyle = '#ffffff';
+      context.fillRect(0, 0, size.width, size.height);
       context.drawImage(bitmap, 0, 0, size.width, size.height);
       const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality));
       if (!blob) {
