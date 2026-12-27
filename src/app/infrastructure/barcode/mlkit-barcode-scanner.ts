@@ -2,7 +2,12 @@ import type { Barcode, BarcodeFormat, BarcodeScannerPlugin } from '@capacitor-ml
 import type { FilePickerPlugin } from '@capawesome/capacitor-file-picker';
 
 import type { BarcodeType } from '../../domain/model/return-item';
-import { type BarcodeScanner, type ScannedBarcode, ScannerNotReadyError } from '../../domain/ports/barcode-scanner';
+import {
+  type BarcodeScanner,
+  type PickedImageBarcodes,
+  type ScannedBarcode,
+  ScannerNotReadyError,
+} from '../../domain/ports/barcode-scanner';
 
 type MlKitPlugin = Pick<
   BarcodeScannerPlugin,
@@ -64,7 +69,7 @@ export class MlKitBarcodeScanner implements BarcodeScanner {
     return mapBarcodes(barcodes)[0];
   }
 
-  async pickImageAndRead(): Promise<ScannedBarcode[] | undefined> {
+  async pickImageAndRead(): Promise<PickedImageBarcodes | undefined> {
     let files;
     try {
       ({ files } = await this.filePicker.pickImages({ limit: 1, readData: false }));
@@ -79,7 +84,8 @@ export class MlKitBarcodeScanner implements BarcodeScanner {
     if (!path) {
       return undefined;
     }
-    return this.readFromImage(path);
+    const barcodes = await this.readFromImage(path);
+    return { path, barcodes };
   }
 
   async readFromImage(path: string): Promise<ScannedBarcode[]> {

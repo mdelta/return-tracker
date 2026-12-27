@@ -33,6 +33,11 @@ export interface Photo {
   readonly position: number;
 }
 
+export interface PhotoDraft {
+  readonly id: string;
+  readonly role: PhotoRole;
+}
+
 /** Package return record (arc42 §5.1, ADR-0006). */
 export interface ReturnItem {
   readonly id: string;
@@ -70,6 +75,7 @@ export interface ReturnDraft {
   readonly returnDeadline?: string;
   readonly trackingUrlOverride?: string;
   readonly archived?: boolean;
+  readonly photos?: readonly PhotoDraft[];
 }
 
 export interface ReturnFilter {

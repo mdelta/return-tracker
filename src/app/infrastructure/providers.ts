@@ -1,5 +1,8 @@
+import { DOCUMENT } from '@angular/common';
 import { type EnvironmentProviders, InjectionToken, inject, makeEnvironmentProviders } from '@angular/core';
+import { Camera } from '@capacitor/camera';
 import { Capacitor, registerPlugin } from '@capacitor/core';
+import { Filesystem } from '@capacitor/filesystem';
 import { KeepAwake } from '@capacitor-community/keep-awake';
 import { BarcodeScanner as MlKitBarcodeScannerPlugin } from '@capacitor-mlkit/barcode-scanning';
 import { FilePicker } from '@capawesome/capacitor-file-picker';
@@ -7,17 +10,24 @@ import { FilePicker } from '@capawesome/capacitor-file-picker';
 import type { BarcodeRenderer } from '../domain/ports/barcode-renderer';
 import type { BarcodeScanner } from '../domain/ports/barcode-scanner';
 import type { ExternalLauncher } from '../domain/ports/external-launcher';
+import type { ImageProcessor } from '../domain/ports/image-processor';
+import type { PhotoSource } from '../domain/ports/photo-source';
+import type { PhotoStore } from '../domain/ports/photo-store';
 import type { PresentationMode } from '../domain/ports/presentation-mode';
 import type { ReturnRepository } from '../domain/ports/return-repository';
 import type { ShareIntake } from '../domain/ports/share-intake';
 import { BarcodeIntakeService } from '../domain/services/barcode-intake-service';
 import { CarrierRegistry } from '../domain/services/carrier-registry';
+import { PhotoService } from '../domain/services/photo-service';
 import { ReturnService } from '../domain/services/return-service';
 
 import { BwipBarcodeRenderer } from './barcode/bwip-barcode-renderer';
 import { MlKitBarcodeScanner } from './barcode/mlkit-barcode-scanner';
 import { CapacitorExternalLauncher } from './browser/capacitor-external-launcher';
 import { type BrightnessPlugin, CapacitorPresentationMode } from './display/capacitor-presentation-mode';
+import { CanvasImageProcessor } from './photos/canvas-image-processor';
+import { CapacitorPhotoSource } from './photos/capacitor-photo-source';
+import { FilesystemPhotoStore } from './photos/filesystem-photo-store';
 import { CapacitorShareIntake, type ShareIntentPlugin } from './share/capacitor-share-intake';
 import { CapacitorSqlDatabase } from './sqlite/capacitor-sql-database';
 import { migrate } from './sqlite/migrations';
@@ -34,6 +44,9 @@ export const BARCODE_RENDERER = new InjectionToken<BarcodeRenderer>('BarcodeRend
 export const PRESENTATION_MODE = new InjectionToken<PresentationMode>('PresentationMode');
 export const BARCODE_SCANNER = new InjectionToken<BarcodeScanner>('BarcodeScanner');
 export const SHARE_INTAKE = new InjectionToken<ShareIntake>('ShareIntake');
+export const PHOTO_STORE = new InjectionToken<PhotoStore>('PhotoStore');
+export const PHOTO_SOURCE = new InjectionToken<PhotoSource>('PhotoSource');
+export const IMAGE_PROCESSOR = new InjectionToken<ImageProcessor>('ImageProcessor');
 
 const Brightness = registerPlugin<BrightnessPlugin>('Brightness');
 const ShareIntent = registerPlugin<ShareIntentPlugin>('ShareIntent');
@@ -50,8 +63,32 @@ export function provideReturnStorage(): EnvironmentProviders {
       useFactory: () => new SqliteReturnRepository(inject(SQL_DATABASE)),
     },
     {
+      provide: PHOTO_STORE,
+      useFactory: () => new FilesystemPhotoStore(Filesystem),
+    },
+    {
+      provide: PHOTO_SOURCE,
+      useFactory: () => new CapacitorPhotoSource(Camera, Filesystem),
+    },
+    {
+      provide: IMAGE_PROCESSOR,
+      useFactory: () => new CanvasImageProcessor(inject(DOCUMENT)),
+    },
+    {
+      provide: PhotoService,
+      useFactory: () =>
+        new PhotoService(
+          inject(PHOTO_SOURCE),
+          inject(IMAGE_PROCESSOR),
+          inject(PHOTO_STORE),
+          inject(RETURN_REPOSITORY),
+          new UuidGenerator(),
+        ),
+    },
+    {
       provide: ReturnService,
-      useFactory: () => new ReturnService(inject(RETURN_REPOSITORY), new SystemClock(), new UuidGenerator()),
+      useFactory: () =>
+        new ReturnService(inject(RETURN_REPOSITORY), new SystemClock(), new UuidGenerator(), inject(PHOTO_STORE)),
     },
     {
       provide: CarrierRegistry,

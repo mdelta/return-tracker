@@ -1,6 +1,8 @@
+import { AsyncPipe } from '@angular/common';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import {
+  ActionSheetController,
   AlertController,
   IonBackButton,
   IonButton,
@@ -11,29 +13,45 @@ import {
   IonItem,
   IonLabel,
   IonList,
+  IonListHeader,
+  IonNote,
   IonSelect,
   IonSelectOption,
   IonTitle,
   IonToolbar,
+  ModalController,
   ToastController,
   type ViewWillEnter,
 } from '@ionic/angular';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { addIcons } from 'ionicons';
-import { archiveOutline, copyOutline, createOutline, openOutline, trashOutline } from 'ionicons/icons';
+import {
+  archiveOutline,
+  cameraOutline,
+  copyOutline,
+  createOutline,
+  imageOutline,
+  openOutline,
+  trashOutline,
+} from 'ionicons/icons';
 
-import { RETURN_STATUSES, type ReturnItem, type ReturnStatus } from '../../../domain/model/return-item';
+import { type Photo, RETURN_STATUSES, type ReturnItem, type ReturnStatus } from '../../../domain/model/return-item';
+import type { PhotoSourceKind } from '../../../domain/ports/photo-source';
 import { barcodeValueOf } from '../../../domain/services/barcode-value';
 import { CarrierRegistry } from '../../../domain/services/carrier-registry';
+import { PhotoService } from '../../../domain/services/photo-service';
 import { ReturnService } from '../../../domain/services/return-service';
 import { EXTERNAL_LAUNCHER } from '../../../infrastructure/providers';
 import { BarcodeViewComponent } from '../../components/barcode-view/barcode-view.component';
+import { PhotoViewerComponent } from '../../components/photo-viewer/photo-viewer.component';
+import { PhotoUrlPipe, PhotoUrls } from '../../photos/photo-url.pipe';
 
 @Component({
   selector: 'app-return-detail',
   templateUrl: './return-detail.page.html',
   styleUrl: './return-detail.page.scss',
   imports: [
+    AsyncPipe,
     BarcodeViewComponent,
     IonBackButton,
     IonButton,
@@ -44,20 +62,27 @@ import { BarcodeViewComponent } from '../../components/barcode-view/barcode-view
     IonItem,
     IonLabel,
     IonList,
+    IonListHeader,
+    IonNote,
     IonSelect,
     IonSelectOption,
     IonTitle,
     IonToolbar,
+    PhotoUrlPipe,
     RouterLink,
     TranslocoDirective,
   ],
 })
 export class ReturnDetailPage implements ViewWillEnter {
   private readonly returnService = inject(ReturnService);
+  private readonly photoService = inject(PhotoService);
+  private readonly photoUrls = inject(PhotoUrls);
   private readonly carrierRegistry = inject(CarrierRegistry);
   private readonly launcher = inject(EXTERNAL_LAUNCHER);
   private readonly router = inject(Router);
+  private readonly actionSheetController = inject(ActionSheetController);
   private readonly alertController = inject(AlertController);
+  private readonly modalController = inject(ModalController);
   private readonly toastController = inject(ToastController);
   private readonly transloco = inject(TranslocoService);
 
@@ -75,7 +100,7 @@ export class ReturnDetailPage implements ViewWillEnter {
   }
 
   constructor() {
-    addIcons({ archiveOutline, copyOutline, createOutline, openOutline, trashOutline });
+    addIcons({ archiveOutline, cameraOutline, copyOutline, createOutline, imageOutline, openOutline, trashOutline });
   }
 
   ionViewWillEnter(): void {
@@ -118,6 +143,69 @@ export class ReturnDetailPage implements ViewWillEnter {
     }
     const updated = await this.returnService.setArchived(current.id, !current.archived);
     this.item.set(updated);
+  }
+
+  async openAddPhotoOptions(): Promise<void> {
+    const sheet = await this.actionSheetController.create({
+      header: this.transloco.translate('photos.addSheetHeader'),
+      buttons: [
+        {
+          text: this.transloco.translate('photos.takePhoto'),
+          icon: 'camera-outline',
+          handler: () => {
+            void this.capturePhoto('camera');
+          },
+        },
+        {
+          text: this.transloco.translate('photos.chooseFromGallery'),
+          icon: 'image-outline',
+          handler: () => {
+            void this.capturePhoto('gallery');
+          },
+        },
+        { text: this.transloco.translate('common.cancel'), role: 'cancel' },
+      ],
+    });
+    await sheet.present();
+  }
+
+  async viewPhoto(photo: Photo): Promise<void> {
+    const current = this.item();
+    if (!current) {
+      return;
+    }
+    const modal = await this.modalController.create({
+      component: PhotoViewerComponent,
+      componentProps: { photoId: photo.id, role: photo.role, allowDelete: true },
+    });
+    await modal.present();
+    const { role } = await modal.onWillDismiss();
+    if (role === 'delete') {
+      const updated = await this.returnService.removePhoto(current.id, photo.id);
+      this.photoUrls.evict(photo.id);
+      this.item.set(updated);
+    }
+  }
+
+  private async capturePhoto(source: PhotoSourceKind): Promise<void> {
+    const current = this.item();
+    if (!current) {
+      return;
+    }
+    try {
+      const photoId = await this.photoService.capture(source);
+      if (!photoId) {
+        return;
+      }
+      const updated = await this.returnService.addPhoto(current.id, { id: photoId, role: 'receipt' });
+      this.item.set(updated);
+    } catch {
+      const toast = await this.toastController.create({
+        message: this.transloco.translate('photos.captureFailed'),
+        duration: 2500,
+      });
+      await toast.present();
+    }
   }
 
   async confirmDelete(): Promise<void> {

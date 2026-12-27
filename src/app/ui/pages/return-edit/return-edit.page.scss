@@ -9,3 +9,12 @@
   padding-top: 0.25rem;
   font-size: 0.85rem;
 }
+
+.photo-thumb {
+  cursor: pointer;
+
+  img {
+    border-radius: 6px;
+    object-fit: cover;
+  }
+}

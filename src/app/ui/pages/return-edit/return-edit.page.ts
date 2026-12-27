@@ -1,7 +1,9 @@
+import { AsyncPipe } from '@angular/common';
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import {
+  ActionSheetController,
   AlertController,
   IonBackButton,
   IonButton,
@@ -12,35 +14,46 @@ import {
   IonInput,
   IonItem,
   IonList,
+  IonListHeader,
   IonNote,
   IonSelect,
   IonSelectOption,
   IonTextarea,
+  IonThumbnail,
   IonTitle,
   IonToolbar,
+  ModalController,
+  ToastController,
   type ViewWillEnter,
   type ViewWillLeave,
 } from '@ionic/angular';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { addIcons } from 'ionicons';
-import { trashOutline } from 'ionicons/icons';
+import { cameraOutline, imageOutline, trashOutline } from 'ionicons/icons';
 
 import {
   BARCODE_TYPES,
   type BarcodeType,
   DEFAULT_CARRIER_ID,
   DEFAULT_CURRENCY,
+  PHOTO_ROLES,
+  type PhotoDraft,
+  type PhotoRole,
   RETURN_STATUSES,
   type ReturnDraft,
   type ReturnStatus,
 } from '../../../domain/model/return-item';
+import type { PhotoSourceKind } from '../../../domain/ports/photo-source';
 import { CarrierRegistry } from '../../../domain/services/carrier-registry';
+import { PhotoService } from '../../../domain/services/photo-service';
 import {
   ReturnService,
   ReturnValidationError,
   type ReturnValidationCode,
 } from '../../../domain/services/return-service';
-import { IntakeFlowService } from '../../intake/intake-flow.service';
+import { PhotoViewerComponent } from '../../components/photo-viewer/photo-viewer.component';
+import { IntakeFlowService, type ReturnPrefill } from '../../intake/intake-flow.service';
+import { PhotoUrlPipe, PhotoUrls } from '../../photos/photo-url.pipe';
 
 const CURRENCIES = ['EUR', 'CHF', 'USD', 'GBP'] as const;
 
@@ -58,6 +71,7 @@ const ERROR_KEYS: Record<ReturnValidationCode, string> = {
   templateUrl: './return-edit.page.html',
   styleUrl: './return-edit.page.scss',
   imports: [
+    AsyncPipe,
     IonBackButton,
     IonButton,
     IonButtons,
@@ -67,12 +81,15 @@ const ERROR_KEYS: Record<ReturnValidationCode, string> = {
     IonInput,
     IonItem,
     IonList,
+    IonListHeader,
     IonNote,
     IonSelect,
     IonSelectOption,
     IonTextarea,
+    IonThumbnail,
     IonTitle,
     IonToolbar,
+    PhotoUrlPipe,
     ReactiveFormsModule,
     TranslocoDirective,
   ],
@@ -80,14 +97,19 @@ const ERROR_KEYS: Record<ReturnValidationCode, string> = {
 export class ReturnEditPage implements ViewWillEnter, ViewWillLeave {
   private readonly fb = inject(FormBuilder);
   private readonly returnService = inject(ReturnService);
+  private readonly photoService = inject(PhotoService);
+  private readonly photoUrls = inject(PhotoUrls);
   private readonly carrierRegistry = inject(CarrierRegistry);
   private readonly router = inject(Router);
+  private readonly actionSheetController = inject(ActionSheetController);
   private readonly alertController = inject(AlertController);
+  private readonly modalController = inject(ModalController);
+  private readonly toastController = inject(ToastController);
   private readonly transloco = inject(TranslocoService);
   private readonly intakeFlow = inject(IntakeFlowService);
 
   constructor() {
-    addIcons({ trashOutline });
+    addIcons({ cameraOutline, imageOutline, trashOutline });
     effect(() => {
       const prefill = this.intakeFlow.prefill();
       if (this.viewEntered() && !this.isEditing() && prefill) {
@@ -102,10 +124,14 @@ export class ReturnEditPage implements ViewWillEnter, ViewWillLeave {
 
   readonly carriers = this.carrierRegistry.list();
   readonly barcodeTypes = BARCODE_TYPES;
+  readonly photoRoles = PHOTO_ROLES;
   readonly currencies = CURRENCIES;
   readonly statuses = RETURN_STATUSES;
+  readonly photos = signal<PhotoDraft[]>([]);
   readonly errorKeys = signal<string[]>([]);
   readonly detectedCarrierId = signal<string | undefined>(undefined);
+  private readonly pendingPhotoCaptures = signal(0);
+  readonly isCapturingPhoto = computed(() => this.pendingPhotoCaptures() > 0);
 
   private carrierManuallyChosen = false;
   private savedShopName = '';
@@ -171,33 +197,107 @@ export class ReturnEditPage implements ViewWillEnter, ViewWillLeave {
     this.detectedCarrierId.set(undefined);
   }
 
-  private applyPrefill(
-    prefill: {
-      trackingCode?: string;
-      barcodeType?: BarcodeType;
-      barcodeValue?: string;
-      carrierId?: string;
-      trackingUrlOverride?: string;
-    },
-    resetAll: boolean,
-  ): void {
+  async openAddPhotoOptions(): Promise<void> {
+    const sheet = await this.actionSheetController.create({
+      header: this.transloco.translate('photos.addSheetHeader'),
+      buttons: [
+        {
+          text: this.transloco.translate('photos.takePhoto'),
+          icon: 'camera-outline',
+          handler: () => {
+            void this.capturePhoto('camera');
+          },
+        },
+        {
+          text: this.transloco.translate('photos.chooseFromGallery'),
+          icon: 'image-outline',
+          handler: () => {
+            void this.capturePhoto('gallery');
+          },
+        },
+        { text: this.transloco.translate('common.cancel'), role: 'cancel' },
+      ],
+    });
+    await sheet.present();
+  }
+
+  onPhotoRoleChange(photoId: string, role: PhotoRole): void {
+    this.photos.update((list) => list.map((p) => (p.id === photoId ? { ...p, role } : p)));
+  }
+
+  removePhoto(photoId: string): void {
+    this.photos.update((list) => list.filter((p) => p.id !== photoId));
+    this.photoUrls.evict(photoId);
+  }
+
+  async viewPhoto(photo: PhotoDraft): Promise<void> {
+    const modal = await this.modalController.create({
+      component: PhotoViewerComponent,
+      componentProps: { photoId: photo.id, role: photo.role, allowDelete: true },
+    });
+    await modal.present();
+    const { role } = await modal.onWillDismiss();
+    if (role === 'delete') {
+      this.removePhoto(photo.id);
+    }
+  }
+
+  private async capturePhoto(source: PhotoSourceKind): Promise<void> {
+    this.pendingPhotoCaptures.update((count) => count + 1);
+    try {
+      const id = await this.photoService.capture(source);
+      if (id) {
+        this.photos.update((list) => [...list, { id, role: 'receipt' }]);
+      }
+    } catch {
+      const toast = await this.toastController.create({
+        message: this.transloco.translate('photos.captureFailed'),
+        duration: 2500,
+      });
+      await toast.present();
+    } finally {
+      this.pendingPhotoCaptures.update((count) => Math.max(0, count - 1));
+    }
+  }
+
+  private applyPrefill(prefill: ReturnPrefill, resetAll: boolean): void {
+    if (!resetAll) {
+      if (prefill.trackingCode !== undefined) {
+        this.form.controls.trackingCode.setValue(prefill.trackingCode);
+      }
+      if (prefill.barcodeType !== undefined) {
+        this.form.controls.barcodeType.setValue(prefill.barcodeType);
+      }
+      if (prefill.barcodeValue !== undefined) {
+        this.form.controls.barcodeValue.setValue(prefill.barcodeValue);
+      } else if (prefill.trackingCode !== undefined || prefill.barcodeType !== undefined) {
+        this.form.controls.barcodeValue.setValue('');
+      }
+      if (prefill.carrierId !== undefined) {
+        this.carrierManuallyChosen = false;
+        this.form.controls.carrierId.setValue(prefill.carrierId);
+        this.detectedCarrierId.set(prefill.carrierId !== DEFAULT_CARRIER_ID ? prefill.carrierId : undefined);
+      }
+      if (prefill.trackingUrlOverride !== undefined) {
+        this.form.controls.trackingUrlOverride.setValue(prefill.trackingUrlOverride);
+      }
+      if (prefill.photos?.length) {
+        this.photos.update((list) => [...list, ...prefill.photos!]);
+      }
+      return;
+    }
+
     const carrierId = prefill.carrierId ?? DEFAULT_CARRIER_ID;
     this.carrierManuallyChosen = false;
     this.detectedCarrierId.set(carrierId !== DEFAULT_CARRIER_ID ? carrierId : undefined);
-    const intakeFields = {
+    this.photos.set([...(prefill.photos ?? [])]);
+    this.form.reset({
+      shopName: '',
       trackingCode: prefill.trackingCode ?? '',
       barcodeType: prefill.barcodeType ?? ('' as '' | BarcodeType),
       barcodeValue: prefill.barcodeValue ?? '',
       carrierId,
       trackingUrlOverride: prefill.trackingUrlOverride ?? '',
-    };
-    if (!resetAll) {
-      this.form.patchValue(intakeFields);
-      return;
-    }
-    this.form.reset({
-      shopName: '',
-      ...intakeFields,
       status: 'created',
       description: '',
       refundAmount: '',
@@ -235,6 +335,9 @@ export class ReturnEditPage implements ViewWillEnter, ViewWillLeave {
   }
 
   async save(): Promise<void> {
+    if (this.isCapturingPhoto()) {
+      return;
+    }
     this.errorKeys.set([]);
     const draft = this.buildDraft();
     try {
@@ -263,6 +366,7 @@ export class ReturnEditPage implements ViewWillEnter, ViewWillLeave {
     }
     this.carrierManuallyChosen = existing.carrierId !== DEFAULT_CARRIER_ID;
     this.savedShopName = existing.shopName;
+    this.photos.set(existing.photos.map(({ id, role }) => ({ id, role })));
     this.form.setValue({
       shopName: existing.shopName,
       trackingCode: existing.trackingCode,
@@ -296,6 +400,7 @@ export class ReturnEditPage implements ViewWillEnter, ViewWillLeave {
       currency: value.currency,
       returnDeadline: value.returnDeadline || undefined,
       trackingUrlOverride: value.trackingUrlOverride || undefined,
+      photos: this.photos(),
     };
   }
 }
