@@ -265,6 +265,8 @@ export class ReturnEditPage implements ViewWillEnter, ViewWillLeave {
       }
       if (prefill.barcodeValue !== undefined) {
         this.form.controls.barcodeValue.setValue(prefill.barcodeValue);
+      } else if (prefill.trackingCode !== undefined || prefill.barcodeType !== undefined) {
+        this.form.controls.barcodeValue.setValue('');
       }
       if (prefill.carrierId !== undefined) {
         this.carrierManuallyChosen = false;
