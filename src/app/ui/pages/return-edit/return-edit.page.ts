@@ -130,6 +130,8 @@ export class ReturnEditPage implements ViewWillEnter, ViewWillLeave {
   readonly photos = signal<PhotoDraft[]>([]);
   readonly errorKeys = signal<string[]>([]);
   readonly detectedCarrierId = signal<string | undefined>(undefined);
+  private readonly pendingPhotoCaptures = signal(0);
+  readonly isCapturingPhoto = computed(() => this.pendingPhotoCaptures() > 0);
 
   private carrierManuallyChosen = false;
   private savedShopName = '';
@@ -241,6 +243,7 @@ export class ReturnEditPage implements ViewWillEnter, ViewWillLeave {
   }
 
   private async capturePhoto(source: PhotoSourceKind): Promise<void> {
+    this.pendingPhotoCaptures.update((count) => count + 1);
     try {
       const id = await this.photoService.capture(source);
       if (id) {
@@ -252,6 +255,8 @@ export class ReturnEditPage implements ViewWillEnter, ViewWillLeave {
         duration: 2500,
       });
       await toast.present();
+    } finally {
+      this.pendingPhotoCaptures.update((count) => Math.max(0, count - 1));
     }
   }
 
@@ -330,6 +335,9 @@ export class ReturnEditPage implements ViewWillEnter, ViewWillLeave {
   }
 
   async save(): Promise<void> {
+    if (this.isCapturingPhoto()) {
+      return;
+    }
     this.errorKeys.set([]);
     const draft = this.buildDraft();
     try {

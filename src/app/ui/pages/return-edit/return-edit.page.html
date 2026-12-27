@@ -11,7 +11,7 @@
           <ion-icon slot="icon-only" name="trash-outline"></ion-icon>
         </ion-button>
         }
-        <ion-button (click)="save()" strong="true">{{ t('common.save') }}</ion-button>
+        <ion-button (click)="save()" strong="true" [disabled]="isCapturingPhoto()">{{ t('common.save') }}</ion-button>
       </ion-buttons>
     </ion-toolbar>
   </ion-header>
@@ -195,7 +195,7 @@
       </ion-list>
 
       <div class="ion-padding">
-        <ion-button expand="block" type="submit">{{ t('common.save') }}</ion-button>
+        <ion-button expand="block" type="submit" [disabled]="isCapturingPhoto()">{{ t('common.save') }}</ion-button>
       </div>
     </form>
   </ion-content>
