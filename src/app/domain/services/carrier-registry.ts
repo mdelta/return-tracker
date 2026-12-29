@@ -39,6 +39,7 @@ export const DACH_CARRIERS: readonly CarrierDefinition[] = [
     id: 'dhl',
     region: 'DACH',
     apiCapability: 'user_key',
+    defaultColor: '#FFCC00',
     buildTrackingUrl: (code: string): string =>
       `https://www.dhl.de/de/privatkunden/pakete-empfangen/verfolgen.html?piececode=${encodeCode(code)}`,
     matchesCode: (code: string): boolean => DHL_PATTERNS.some((re) => re.test(code)),
@@ -53,6 +54,7 @@ export const DACH_CARRIERS: readonly CarrierDefinition[] = [
     id: 'deutsche-post',
     region: 'DE',
     apiCapability: 'none',
+    defaultColor: '#E5A800',
     buildTrackingUrl: (code: string): string =>
       `https://www.deutschepost.de/de/s/sendungsverfolgung.html?piececode=${encodeCode(code)}`,
     matchesCode: (code: string): boolean => DEUTSCHE_POST_PATTERNS.some((re) => re.test(code)),
@@ -63,6 +65,7 @@ export const DACH_CARRIERS: readonly CarrierDefinition[] = [
     id: 'hermes',
     region: 'DACH',
     apiCapability: 'none',
+    defaultColor: '#0091D5',
     buildTrackingUrl: (code: string): string =>
       `https://www.myhermes.de/empfangen/sendungsverfolgung/sendungsinformation#${encodeCode(code)}`,
     matchesCode: (code: string): boolean => HERMES_PATTERNS.some((re) => re.test(code)),
@@ -78,6 +81,7 @@ export const DACH_CARRIERS: readonly CarrierDefinition[] = [
     id: 'dpd',
     region: 'DACH',
     apiCapability: 'none',
+    defaultColor: '#DC0032',
     buildTrackingUrl: (code: string): string => `https://tracking.dpd.de/status/de_DE/parcel/${encodeCode(code)}`,
     matchesCode: (code: string): boolean => DPD_PATTERNS.some((re) => re.test(code)),
     extractFromUrl: (url: URL): string | undefined => {
@@ -92,6 +96,7 @@ export const DACH_CARRIERS: readonly CarrierDefinition[] = [
     id: 'gls',
     region: 'DACH',
     apiCapability: 'none',
+    defaultColor: '#003399',
     buildTrackingUrl: (code: string): string => `https://gls-group.com/DE/de/paketverfolgung?match=${encodeCode(code)}`,
     matchesCode: (code: string): boolean => GLS_PATTERNS.some((re) => re.test(code)),
     extractFromUrl: (url: URL): string | undefined => {
@@ -105,6 +110,7 @@ export const DACH_CARRIERS: readonly CarrierDefinition[] = [
     id: 'ups',
     region: 'GLOBAL',
     apiCapability: 'none',
+    defaultColor: '#644117',
     buildTrackingUrl: (code: string): string => `https://www.ups.com/track?tracknum=${encodeCode(code)}`,
     matchesCode: (code: string): boolean => UPS_RE.test(code),
     extractFromUrl: (url: URL): string | undefined =>
@@ -114,6 +120,7 @@ export const DACH_CARRIERS: readonly CarrierDefinition[] = [
     id: 'post-at',
     region: 'AT',
     apiCapability: 'none',
+    defaultColor: '#F5B800',
     buildTrackingUrl: (code: string): string => `https://www.post.at/sv/sendungsdetails?snr=${encodeCode(code)}`,
     matchesCode: (code: string): boolean => POST_AT_PATTERNS.some((re) => re.test(code)),
     extractFromUrl: (url: URL): string | undefined =>
@@ -123,6 +130,7 @@ export const DACH_CARRIERS: readonly CarrierDefinition[] = [
     id: 'swiss-post',
     region: 'CH',
     apiCapability: 'none',
+    defaultColor: '#D52B1E',
     buildTrackingUrl: (code: string): string => `https://service.post.ch/ekp-web/ui/entry/search/${encodeCode(code)}`,
     matchesCode: (code: string): boolean => SWISS_POST_PATTERNS.some((re) => re.test(code)),
     extractFromUrl: (url: URL): string | undefined => {
@@ -137,6 +145,7 @@ export const DACH_CARRIERS: readonly CarrierDefinition[] = [
     id: 'other',
     region: 'GLOBAL',
     apiCapability: 'none',
+    defaultColor: '#6B7280',
     buildTrackingUrl: (): undefined => undefined,
     matchesCode: (): boolean => false,
   },

@@ -134,5 +134,23 @@
       "invalidTrackingUrl": "Tracking URL must start with http:// or https://.",
       "invalidBarcodeValue": "The code cannot be encoded with the selected barcode format."
     }
+  },
+  "settings": {
+    "title": "Settings",
+    "carriers": {
+      "sectionTitle": "Carrier ribbons & images",
+      "preview": "List preview",
+      "sampleShop": "Example shop",
+      "ribbonColor": "Ribbon color",
+      "customColor": "Custom color",
+      "resetColor": "Reset to default color",
+      "customImage": "Custom image",
+      "customImageHint": "Replaces the left color ribbon in the returns list.",
+      "chooseImage": "Choose image",
+      "replaceImage": "Replace image",
+      "removeImage": "Remove image",
+      "usingCustomImage": "Custom image",
+      "imageFailed": "Could not set carrier image."
+    }
   }
 }

@@ -1,8 +1,10 @@
+import { AsyncPipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
   IonBadge,
   IonButton,
+  IonButtons,
   IonContent,
   IonFab,
   IonFabButton,
@@ -23,21 +25,27 @@ import {
 } from '@ionic/angular';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { addIcons } from 'ionicons';
-import { add, openOutline } from 'ionicons/icons';
+import { add, openOutline, settingsOutline } from 'ionicons/icons';
 
+import { FALLBACK_CARRIER_COLOR, type ResolvedCarrierAppearance } from '../../../domain/model/carrier-appearance';
 import { RETURN_STATUSES, type ReturnItem, type ReturnStatus } from '../../../domain/model/return-item';
+import { CarrierAppearanceService } from '../../../domain/services/carrier-appearance-service';
 import { CarrierRegistry } from '../../../domain/services/carrier-registry';
 import { ReturnService } from '../../../domain/services/return-service';
 import { EXTERNAL_LAUNCHER } from '../../../infrastructure/providers';
 import { IntakeFlowService } from '../../intake/intake-flow.service';
+import { CarrierImageUrlPipe } from '../../photos/carrier-image-url.pipe';
 
 @Component({
   selector: 'app-return-list',
   templateUrl: './return-list.page.html',
   styleUrl: './return-list.page.scss',
   imports: [
+    AsyncPipe,
+    CarrierImageUrlPipe,
     IonBadge,
     IonButton,
+    IonButtons,
     IonContent,
     IonFab,
     IonFabButton,
@@ -61,17 +69,19 @@ import { IntakeFlowService } from '../../intake/intake-flow.service';
 export class ReturnListPage implements ViewWillEnter {
   private readonly returnService = inject(ReturnService);
   private readonly carrierRegistry = inject(CarrierRegistry);
+  private readonly carrierAppearanceService = inject(CarrierAppearanceService);
   private readonly launcher = inject(EXTERNAL_LAUNCHER);
   private readonly intakeFlow = inject(IntakeFlowService);
 
   readonly statuses = RETURN_STATUSES;
   readonly items = signal<ReturnItem[]>([]);
+  readonly appearances = signal<ReadonlyMap<string, ResolvedCarrierAppearance>>(new Map());
   readonly tab = signal<'active' | 'archived'>('active');
   readonly query = signal('');
   readonly statusFilter = signal<ReturnStatus | ''>('');
 
   constructor() {
-    addIcons({ add, openOutline });
+    addIcons({ add, openOutline, settingsOutline });
     void this.load();
   }
 
@@ -122,13 +132,31 @@ export class ReturnListPage implements ViewWillEnter {
     }
   }
 
+  carrierAppearance(carrierId: string): ResolvedCarrierAppearance {
+    const resolved = this.appearances().get(carrierId);
+    if (resolved) {
+      return resolved;
+    }
+    const defaultColor = this.carrierRegistry.get(carrierId)?.defaultColor ?? FALLBACK_CARRIER_COLOR;
+    return {
+      carrierId,
+      color: defaultColor,
+      defaultColor,
+      isCustomColor: false,
+    };
+  }
+
   private async load(): Promise<void> {
     const status = this.statusFilter();
-    const results = await this.returnService.list({
-      archived: this.tab() === 'archived',
-      query: this.query(),
-      status: status || undefined,
-    });
+    const [results, appearances] = await Promise.all([
+      this.returnService.list({
+        archived: this.tab() === 'archived',
+        query: this.query(),
+        status: status || undefined,
+      }),
+      this.carrierAppearanceService.resolveAll(),
+    ]);
     this.items.set(results);
+    this.appearances.set(appearances);
   }
 }

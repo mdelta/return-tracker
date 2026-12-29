@@ -3,12 +3,14 @@ import { type EnvironmentProviders, InjectionToken, inject, makeEnvironmentProvi
 import { Camera } from '@capacitor/camera';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { Filesystem } from '@capacitor/filesystem';
+import { Preferences } from '@capacitor/preferences';
 import { KeepAwake } from '@capacitor-community/keep-awake';
 import { BarcodeScanner as MlKitBarcodeScannerPlugin } from '@capacitor-mlkit/barcode-scanning';
 import { FilePicker } from '@capawesome/capacitor-file-picker';
 
 import type { BarcodeRenderer } from '../domain/ports/barcode-renderer';
 import type { BarcodeScanner } from '../domain/ports/barcode-scanner';
+import type { CarrierAppearanceStore } from '../domain/ports/carrier-appearance-store';
 import type { ExternalLauncher } from '../domain/ports/external-launcher';
 import type { ImageProcessor } from '../domain/ports/image-processor';
 import type { PhotoSource } from '../domain/ports/photo-source';
@@ -17,6 +19,7 @@ import type { PresentationMode } from '../domain/ports/presentation-mode';
 import type { ReturnRepository } from '../domain/ports/return-repository';
 import type { ShareIntake } from '../domain/ports/share-intake';
 import { BarcodeIntakeService } from '../domain/services/barcode-intake-service';
+import { CarrierAppearanceService } from '../domain/services/carrier-appearance-service';
 import { CarrierRegistry } from '../domain/services/carrier-registry';
 import { PhotoService } from '../domain/services/photo-service';
 import { ReturnService } from '../domain/services/return-service';
@@ -28,6 +31,7 @@ import { type BrightnessPlugin, CapacitorPresentationMode } from './display/capa
 import { CanvasImageProcessor } from './photos/canvas-image-processor';
 import { CapacitorPhotoSource } from './photos/capacitor-photo-source';
 import { FilesystemPhotoStore } from './photos/filesystem-photo-store';
+import { PreferencesCarrierAppearanceStore } from './settings/preferences-carrier-appearance-store';
 import { CapacitorShareIntake, type ShareIntentPlugin } from './share/capacitor-share-intake';
 import { CapacitorSqlDatabase } from './sqlite/capacitor-sql-database';
 import { migrate } from './sqlite/migrations';
@@ -45,6 +49,8 @@ export const PRESENTATION_MODE = new InjectionToken<PresentationMode>('Presentat
 export const BARCODE_SCANNER = new InjectionToken<BarcodeScanner>('BarcodeScanner');
 export const SHARE_INTAKE = new InjectionToken<ShareIntake>('ShareIntake');
 export const PHOTO_STORE = new InjectionToken<PhotoStore>('PhotoStore');
+export const CARRIER_IMAGE_STORE = new InjectionToken<PhotoStore>('CarrierImageStore');
+export const CARRIER_APPEARANCE_STORE = new InjectionToken<CarrierAppearanceStore>('CarrierAppearanceStore');
 export const PHOTO_SOURCE = new InjectionToken<PhotoSource>('PhotoSource');
 export const IMAGE_PROCESSOR = new InjectionToken<ImageProcessor>('ImageProcessor');
 
@@ -65,6 +71,14 @@ export function provideReturnStorage(): EnvironmentProviders {
     {
       provide: PHOTO_STORE,
       useFactory: () => new FilesystemPhotoStore(Filesystem),
+    },
+    {
+      provide: CARRIER_IMAGE_STORE,
+      useFactory: () => new FilesystemPhotoStore(Filesystem, 'carrier-images'),
+    },
+    {
+      provide: CARRIER_APPEARANCE_STORE,
+      useFactory: () => new PreferencesCarrierAppearanceStore(Preferences),
     },
     {
       provide: PHOTO_SOURCE,
@@ -93,6 +107,18 @@ export function provideReturnStorage(): EnvironmentProviders {
     {
       provide: CarrierRegistry,
       useFactory: () => new CarrierRegistry(),
+    },
+    {
+      provide: CarrierAppearanceService,
+      useFactory: () =>
+        new CarrierAppearanceService(
+          inject(CarrierRegistry),
+          inject(CARRIER_APPEARANCE_STORE),
+          inject(CARRIER_IMAGE_STORE),
+          inject(PHOTO_SOURCE),
+          inject(IMAGE_PROCESSOR),
+          new UuidGenerator(),
+        ),
     },
     {
       provide: BarcodeIntakeService,

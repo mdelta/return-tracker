@@ -1,0 +1,34 @@
+<ng-container *transloco="let t">
+  <ion-header>
+    <ion-toolbar>
+      <ion-buttons slot="start">
+        <ion-back-button defaultHref="/"></ion-back-button>
+      </ion-buttons>
+      <ion-title>{{ t('settings.title') }}</ion-title>
+    </ion-toolbar>
+  </ion-header>
+
+  <ion-content>
+    <ion-list>
+      <ion-list-header>
+        <ion-note>{{ t('settings.carriers.sectionTitle') }}</ion-note>
+      </ion-list-header>
+
+      @for (carrier of carriers(); track carrier.carrierId) { @let imageSrc = carrier.imageId | carrierImageUrl | async;
+      <ion-item button detail (click)="editCarrier(carrier)">
+        @if (imageSrc) {
+        <div slot="start" class="carrier-preview-image">
+          <img [src]="imageSrc" [alt]="t('carriers.' + carrier.carrierId)" />
+        </div>
+        } @else {
+        <div slot="start" class="carrier-preview-swatch" [style.background-color]="carrier.color"></div>
+        }
+        <ion-label>
+          <h2>{{ t('carriers.' + carrier.carrierId) }}</h2>
+          <p>@if (carrier.imageId) { {{ t('settings.carriers.usingCustomImage') }} } @else { {{ carrier.color }} }</p>
+        </ion-label>
+      </ion-item>
+      }
+    </ion-list>
+  </ion-content>
+</ng-container>
