@@ -135,6 +135,7 @@ export class ReturnEditPage implements ViewWillEnter, ViewWillLeave {
 
   private carrierManuallyChosen = false;
   private savedShopName = '';
+  private autoFilled: { shopName?: string; returnDeadline?: string; description?: string } = {};
   private readonly viewEntered = signal(false);
 
   readonly form = this.fb.nonNullable.group({
@@ -155,6 +156,7 @@ export class ReturnEditPage implements ViewWillEnter, ViewWillLeave {
     this.errorKeys.set([]);
     this.detectedCarrierId.set(undefined);
     this.savedShopName = '';
+    this.autoFilled = {};
     const editId = this.id();
     if (!editId) {
       const prefill = this.intakeFlow.consumePrefill();
@@ -189,15 +191,7 @@ export class ReturnEditPage implements ViewWillEnter, ViewWillLeave {
     if (detected.barcodeType) {
       this.form.controls.barcodeType.setValue(detected.barcodeType, { emitEvent: false });
       this.form.controls.barcodeValue.setValue(trimmed, { emitEvent: false });
-    }
-    if (detected.shopName && !this.form.controls.shopName.value.trim()) {
-      this.form.controls.shopName.setValue(detected.shopName, { emitEvent: false });
-    }
-    if (detected.returnDeadline && !this.form.controls.returnDeadline.value) {
-      this.form.controls.returnDeadline.setValue(detected.returnDeadline, { emitEvent: false });
-    }
-    if (detected.description && !this.form.controls.description.value.trim()) {
-      this.form.controls.description.setValue(detected.description, { emitEvent: false });
+      this.applyAutoFilledMetadata(detected);
     }
 
     if (!this.carrierManuallyChosen) {
@@ -292,14 +286,8 @@ export class ReturnEditPage implements ViewWillEnter, ViewWillLeave {
         this.form.controls.carrierId.setValue(prefill.carrierId);
         this.detectedCarrierId.set(prefill.carrierId !== DEFAULT_CARRIER_ID ? prefill.carrierId : undefined);
       }
-      if (prefill.shopName !== undefined && !this.form.controls.shopName.value.trim()) {
-        this.form.controls.shopName.setValue(prefill.shopName);
-      }
-      if (prefill.description !== undefined && !this.form.controls.description.value.trim()) {
-        this.form.controls.description.setValue(prefill.description);
-      }
-      if (prefill.returnDeadline !== undefined && !this.form.controls.returnDeadline.value) {
-        this.form.controls.returnDeadline.setValue(prefill.returnDeadline);
+      if (prefill.shopName !== undefined || prefill.description !== undefined || prefill.returnDeadline !== undefined) {
+        this.applyAutoFilledMetadata(prefill);
       }
       if (prefill.trackingUrlOverride !== undefined) {
         this.form.controls.trackingUrlOverride.setValue(prefill.trackingUrlOverride);
@@ -313,6 +301,11 @@ export class ReturnEditPage implements ViewWillEnter, ViewWillLeave {
     const carrierId = prefill.carrierId ?? DEFAULT_CARRIER_ID;
     this.carrierManuallyChosen = false;
     this.detectedCarrierId.set(carrierId !== DEFAULT_CARRIER_ID ? carrierId : undefined);
+    this.autoFilled = {
+      shopName: prefill.shopName,
+      returnDeadline: prefill.returnDeadline,
+      description: prefill.description,
+    };
     this.photos.set([...(prefill.photos ?? [])]);
     this.form.reset({
       shopName: prefill.shopName ?? '',
@@ -327,6 +320,24 @@ export class ReturnEditPage implements ViewWillEnter, ViewWillLeave {
       currency: DEFAULT_CURRENCY,
       returnDeadline: prefill.returnDeadline ?? '',
     });
+  }
+
+  private applyAutoFilledMetadata(metadata: {
+    shopName?: string;
+    returnDeadline?: string;
+    description?: string;
+  }): void {
+    const fields = ['shopName', 'returnDeadline', 'description'] as const;
+    for (const field of fields) {
+      const control = this.form.controls[field];
+      const current = control.value.trim();
+      const previous = this.autoFilled[field];
+      if (!current || (previous !== undefined && current === previous)) {
+        const next = metadata[field] ?? '';
+        control.setValue(next, { emitEvent: false });
+        this.autoFilled[field] = metadata[field];
+      }
+    }
   }
 
   async confirmDelete(): Promise<void> {
