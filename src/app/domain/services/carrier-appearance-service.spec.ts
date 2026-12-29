@@ -122,4 +122,31 @@ describe('CarrierAppearanceService', () => {
 
     await expect(service.setImageFromSource('hermes', 'gallery')).resolves.toBeUndefined();
   });
+
+  it('does not delete a concurrently uploaded image when another carrier removes its image', async () => {
+    const { service, imageStore, files } = createFixture();
+    await service.setImage('hermes', new Uint8Array([1]));
+
+    let releaseWrite!: () => void;
+    const writePending = new Promise<void>((resolve) => {
+      releaseWrite = resolve;
+    });
+    const originalWrite = imageStore.write;
+    vi.mocked(imageStore.write).mockImplementationOnce(async (id, data) => {
+      await originalWrite(id, data);
+      await writePending;
+    });
+
+    const upload = service.setImage('dhl', new Uint8Array([2]));
+    await Promise.resolve();
+    await Promise.resolve();
+
+    await service.removeImage('hermes');
+    releaseWrite();
+    const dhl = await upload;
+
+    expect(dhl.imageId).toBe('img-2');
+    expect(files.has('img-1')).toBe(false);
+    expect(files.has('img-2')).toBe(true);
+  });
 });

@@ -16,6 +16,8 @@ import type { CarrierRegistry } from './carrier-registry';
 
 /** Manages per-carrier list ribbon colors and optional user-supplied carrier images. */
 export class CarrierAppearanceService {
+  private writeQueue: Promise<void> = Promise.resolve();
+
   constructor(
     private readonly registry: CarrierRegistry,
     private readonly store: CarrierAppearanceStore,
@@ -71,15 +73,20 @@ export class CarrierAppearanceService {
     const resized = await this.imageProcessor.resize(image, CARRIER_IMAGE_MAX_EDGE, CARRIER_IMAGE_QUALITY);
     const id = this.ids.next();
     await this.imageStore.write(id, resized);
-    return this.updateOverride(carrierId, (existing) => ({ ...existing, imageId: id }), true);
+    try {
+      return await this.updateOverride(carrierId, (existing) => ({ ...existing, imageId: id }));
+    } catch (error) {
+      await this.imageStore.delete(id);
+      throw error;
+    }
   }
 
   async removeImage(carrierId: string): Promise<ResolvedCarrierAppearance> {
-    return this.updateOverride(carrierId, (existing) => ({ ...existing, imageId: undefined }), true);
+    return this.updateOverride(carrierId, (existing) => ({ ...existing, imageId: undefined }));
   }
 
   async reset(carrierId: string): Promise<ResolvedCarrierAppearance> {
-    return this.updateOverride(carrierId, () => ({}), true);
+    return this.updateOverride(carrierId, () => ({}));
   }
 
   readImage(imageId: string): Promise<Uint8Array | undefined> {
@@ -103,38 +110,36 @@ export class CarrierAppearanceService {
     };
   }
 
-  private async updateOverride(
+  private updateOverride(
     carrierId: string,
     mutate: (existing: CarrierAppearanceOverride) => CarrierAppearanceOverride,
-    pruneImages = false,
   ): Promise<ResolvedCarrierAppearance> {
-    const overrides = { ...(await this.store.load()) };
-    const next = mutate(overrides[carrierId] ?? {});
-    if (next.color || next.imageId) {
-      overrides[carrierId] = {
-        ...(next.color ? { color: next.color } : {}),
-        ...(next.imageId ? { imageId: next.imageId } : {}),
-      };
-    } else {
-      delete overrides[carrierId];
-    }
-    await this.store.save(overrides);
-    if (pruneImages) {
-      await this.pruneUnusedImages(overrides);
-    }
-    return this.resolve(carrierId, overrides[carrierId]);
-  }
-
-  private async pruneUnusedImages(overrides: Record<string, CarrierAppearanceOverride>): Promise<void> {
-    const used = new Set(
-      Object.values(overrides)
-        .map((entry) => entry.imageId)
-        .filter((id): id is string => Boolean(id)),
-    );
-    for (const id of await this.imageStore.list()) {
-      if (!used.has(id)) {
-        await this.imageStore.delete(id);
+    const run = this.writeQueue.then(async () => {
+      const overrides = { ...(await this.store.load()) };
+      const previousImageId = overrides[carrierId]?.imageId;
+      const next = mutate(overrides[carrierId] ?? {});
+      if (next.color || next.imageId) {
+        overrides[carrierId] = {
+          ...(next.color ? { color: next.color } : {}),
+          ...(next.imageId ? { imageId: next.imageId } : {}),
+        };
+      } else {
+        delete overrides[carrierId];
       }
-    }
+      await this.store.save(overrides);
+      if (
+        previousImageId &&
+        previousImageId !== next.imageId &&
+        !Object.values(overrides).some((entry) => entry.imageId === previousImageId)
+      ) {
+        await this.imageStore.delete(previousImageId);
+      }
+      return this.resolve(carrierId, overrides[carrierId]);
+    });
+    this.writeQueue = run.then(
+      () => undefined,
+      () => undefined,
+    );
+    return run;
   }
 }
