@@ -1,4 +1,4 @@
-import { DEFAULT_CARRIER_ID } from '../model/return-item';
+import { type BarcodeType, DEFAULT_CARRIER_ID } from '../model/return-item';
 import type { ScannedBarcode } from '../ports/barcode-scanner';
 
 import type { CarrierRegistry } from './carrier-registry';
@@ -9,11 +9,19 @@ export interface BarcodeCandidate {
   barcodeValue?: string;
   carrierId: string;
   matchedCarrier: boolean;
+  shopName?: string;
+  returnDeadline?: string;
+  description?: string;
 }
 
 export interface SharedTextPrefill {
   trackingCode: string;
   carrierId: string;
+  barcodeType?: BarcodeType;
+  barcodeValue?: string;
+  shopName?: string;
+  returnDeadline?: string;
+  description?: string;
   trackingUrlOverride?: string;
 }
 
@@ -36,6 +44,9 @@ export class BarcodeIntakeService {
         barcodeValue: barcode.value !== detected.trackingCode ? barcode.value : undefined,
         carrierId: detected.carrierId,
         matchedCarrier: true,
+        ...(detected.shopName ? { shopName: detected.shopName } : {}),
+        ...(detected.returnDeadline ? { returnDeadline: detected.returnDeadline } : {}),
+        ...(detected.description ? { description: detected.description } : {}),
       };
     }
 
@@ -84,7 +95,15 @@ export class BarcodeIntakeService {
 
     const direct = this.carrierRegistry.detect(trimmed);
     if (direct) {
-      return { trackingCode: direct.trackingCode, carrierId: direct.carrierId };
+      return {
+        trackingCode: direct.trackingCode,
+        carrierId: direct.carrierId,
+        ...(direct.barcodeType ? { barcodeType: direct.barcodeType } : {}),
+        ...(direct.barcodeType && trimmed !== direct.trackingCode ? { barcodeValue: trimmed } : {}),
+        ...(direct.shopName ? { shopName: direct.shopName } : {}),
+        ...(direct.returnDeadline ? { returnDeadline: direct.returnDeadline } : {}),
+        ...(direct.description ? { description: direct.description } : {}),
+      };
     }
 
     return { trackingCode: trimmed, carrierId: DEFAULT_CARRIER_ID };

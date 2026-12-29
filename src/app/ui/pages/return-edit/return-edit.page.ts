@@ -182,8 +182,22 @@ export class ReturnEditPage implements ViewWillEnter, ViewWillLeave {
       return;
     }
 
-    if (/^https?:\/\//i.test(raw.trim())) {
+    const trimmed = raw.trim();
+    if (/^https?:\/\//i.test(trimmed) || detected.barcodeType) {
       this.form.controls.trackingCode.setValue(detected.trackingCode, { emitEvent: false });
+    }
+    if (detected.barcodeType) {
+      this.form.controls.barcodeType.setValue(detected.barcodeType, { emitEvent: false });
+      this.form.controls.barcodeValue.setValue(trimmed, { emitEvent: false });
+    }
+    if (detected.shopName && !this.form.controls.shopName.value.trim()) {
+      this.form.controls.shopName.setValue(detected.shopName, { emitEvent: false });
+    }
+    if (detected.returnDeadline && !this.form.controls.returnDeadline.value) {
+      this.form.controls.returnDeadline.setValue(detected.returnDeadline, { emitEvent: false });
+    }
+    if (detected.description && !this.form.controls.description.value.trim()) {
+      this.form.controls.description.setValue(detected.description, { emitEvent: false });
     }
 
     if (!this.carrierManuallyChosen) {
@@ -278,6 +292,15 @@ export class ReturnEditPage implements ViewWillEnter, ViewWillLeave {
         this.form.controls.carrierId.setValue(prefill.carrierId);
         this.detectedCarrierId.set(prefill.carrierId !== DEFAULT_CARRIER_ID ? prefill.carrierId : undefined);
       }
+      if (prefill.shopName !== undefined && !this.form.controls.shopName.value.trim()) {
+        this.form.controls.shopName.setValue(prefill.shopName);
+      }
+      if (prefill.description !== undefined && !this.form.controls.description.value.trim()) {
+        this.form.controls.description.setValue(prefill.description);
+      }
+      if (prefill.returnDeadline !== undefined && !this.form.controls.returnDeadline.value) {
+        this.form.controls.returnDeadline.setValue(prefill.returnDeadline);
+      }
       if (prefill.trackingUrlOverride !== undefined) {
         this.form.controls.trackingUrlOverride.setValue(prefill.trackingUrlOverride);
       }
@@ -292,17 +315,17 @@ export class ReturnEditPage implements ViewWillEnter, ViewWillLeave {
     this.detectedCarrierId.set(carrierId !== DEFAULT_CARRIER_ID ? carrierId : undefined);
     this.photos.set([...(prefill.photos ?? [])]);
     this.form.reset({
-      shopName: '',
+      shopName: prefill.shopName ?? '',
       trackingCode: prefill.trackingCode ?? '',
       barcodeType: prefill.barcodeType ?? ('' as '' | BarcodeType),
       barcodeValue: prefill.barcodeValue ?? '',
       carrierId,
       trackingUrlOverride: prefill.trackingUrlOverride ?? '',
       status: 'created',
-      description: '',
+      description: prefill.description ?? '',
       refundAmount: '',
       currency: DEFAULT_CURRENCY,
-      returnDeadline: '',
+      returnDeadline: prefill.returnDeadline ?? '',
     });
   }
 

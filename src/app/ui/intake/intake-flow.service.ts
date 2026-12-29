@@ -13,10 +13,13 @@ import { PhotoService } from '../../domain/services/photo-service';
 import { BARCODE_SCANNER, SHARE_INTAKE } from '../../infrastructure/providers';
 
 export interface ReturnPrefill {
+  shopName?: string;
   trackingCode?: string;
   barcodeType?: BarcodeType;
   barcodeValue?: string;
   carrierId?: string;
+  description?: string;
+  returnDeadline?: string;
   trackingUrlOverride?: string;
   photos?: readonly PhotoDraft[];
 }
@@ -209,10 +212,13 @@ export class IntakeFlowService {
 
   private async openEditorWithCandidate(candidate: BarcodeCandidate, labelPhoto?: PhotoDraft): Promise<void> {
     await this.openEditor({
+      shopName: candidate.shopName,
       trackingCode: candidate.trackingCode,
       barcodeType: candidate.barcode.type,
       barcodeValue: candidate.barcodeValue,
       carrierId: candidate.carrierId,
+      description: candidate.description,
+      returnDeadline: candidate.returnDeadline,
       photos: labelPhoto ? [labelPhoto] : undefined,
     });
   }
