@@ -67,4 +67,40 @@ describe('BarcodeIntakeService', () => {
       trackingUrlOverride: 'https://shop.example/returns/track(1)!',
     });
   });
+
+  it('extracts DHL Retoure metadata from a scanned QR while keeping the full payload in barcodeValue', () => {
+    const payload =
+      'RON|233041614891||DHL RETOURE|A|AMAZON Rücksendezentrum||AMAZONSTRASSE 300|86836|GRABEN|Deutschland|' +
+      'Amazon - Customer Returns||Breslauer Str. 200|01458|Ottendorf-Okrilla|Deutschland|||LFBFAMZ|01458120200334|' +
+      '233041614891|190127|DRVCxWrrRRMA|5';
+
+    const candidate = service.toCandidate({ type: 'qr', value: payload });
+
+    expect(candidate).toEqual({
+      barcode: { type: 'qr', value: payload },
+      trackingCode: '233041614891',
+      barcodeValue: payload,
+      carrierId: 'dhl',
+      matchedCarrier: true,
+      shopName: 'AMAZON Rücksendezentrum',
+      returnDeadline: '2027-01-19',
+      description: 'Label-free / box-free · Ref: DRVCxWrrRRMA',
+    });
+  });
+
+  it('extracts DHL Retoure metadata and QR payload from shared text', () => {
+    const payload =
+      'RON|236239736679||DHL RETOURE|A|Zalando SE ||.|17240|Neustrelitz|Deutschland|' +
+      'Zalando SE ||.|17240|Neustrelitz|Deutschland||||17240111000338|236239736679|270127|1040980420495567|9';
+
+    expect(service.fromSharedText(payload)).toEqual({
+      trackingCode: '236239736679',
+      carrierId: 'dhl',
+      barcodeType: 'qr',
+      barcodeValue: payload,
+      shopName: 'Zalando SE',
+      returnDeadline: '2027-01-27',
+      description: 'Ref: 1040980420495567',
+    });
+  });
 });

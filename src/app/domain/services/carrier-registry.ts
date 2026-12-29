@@ -1,4 +1,4 @@
-import type { CarrierDefinition, CarrierDetection } from '../model/carrier';
+import type { CarrierDefinition, CarrierDetection, CarrierPayloadParseResult } from '../model/carrier';
 import type { ReturnItem } from '../model/return-item';
 
 const UPS_RE = /^1Z[A-Z0-9]{16}$/i;
@@ -49,6 +49,7 @@ export const DACH_CARRIERS: readonly CarrierDefinition[] = [
       }
       return queryParam(url, 'piececode', 'tracking-id', 'AWB', 'idc');
     },
+    parsePayload: parseDhlRetourePayload,
   },
   {
     id: 'deutsche-post',
@@ -184,6 +185,13 @@ export class CarrierRegistry {
       return undefined;
     }
 
+    for (const carrier of this.carriers) {
+      const parsed = carrier.parsePayload?.(trimmed);
+      if (parsed) {
+        return { carrierId: carrier.id, ...parsed };
+      }
+    }
+
     const compact = normalizeCode(trimmed);
     for (const carrier of this.carriers) {
       if (carrier.matchesCode(compact)) {
@@ -204,6 +212,61 @@ export class CarrierRegistry {
     }
     return this.byId.get(item.carrierId)?.buildTrackingUrl(code);
   }
+}
+
+function parseDhlRetourePayload(raw: string): CarrierPayloadParseResult | undefined {
+  if (!raw.startsWith('RON|')) {
+    return undefined;
+  }
+  const fields = raw.split('|');
+  if (fields.length < 4) {
+    return undefined;
+  }
+  const productLabel = fields[3]?.trim() ?? '';
+  if (productLabel && !/dhl/i.test(productLabel)) {
+    return undefined;
+  }
+
+  const candidateCode = normalizeCode(fields[1] || fields[21] || '');
+  if (!candidateCode || !DHL_PATTERNS.some((re) => re.test(candidateCode))) {
+    return undefined;
+  }
+
+  const shopName = fields[5]?.trim() || undefined;
+  const returnDeadline = parseDdMmYy(fields[22]?.trim() ?? '');
+  const descriptionParts: string[] = [];
+  const serviceFlag = fields[19]?.trim() ?? '';
+  if (/^LFBF/i.test(serviceFlag)) {
+    descriptionParts.push('Label-free / box-free');
+  }
+  const reference = fields[23]?.trim() ?? '';
+  if (reference) {
+    descriptionParts.push(`Ref: ${reference}`);
+  }
+  const description = descriptionParts.length > 0 ? descriptionParts.join(' · ') : undefined;
+
+  return {
+    trackingCode: candidateCode,
+    barcodeType: 'qr',
+    ...(shopName ? { shopName } : {}),
+    ...(returnDeadline ? { returnDeadline } : {}),
+    ...(description ? { description } : {}),
+  };
+}
+
+function parseDdMmYy(raw: string): string | undefined {
+  const match = /^(\d{2})(\d{2})(\d{2})$/.exec(raw);
+  if (!match) {
+    return undefined;
+  }
+  const day = Number(match[1]);
+  const month = Number(match[2]);
+  const year = 2000 + Number(match[3]);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
+    return undefined;
+  }
+  return `${String(year)}-${match[2]}-${match[1]}`;
 }
 
 function tryParseHttpUrl(input: string): URL | undefined {

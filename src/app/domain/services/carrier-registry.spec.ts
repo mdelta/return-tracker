@@ -80,6 +80,52 @@ describe('CarrierRegistry', () => {
     expect(registry.detect('https://example.com/returns/123')).toBeUndefined();
   });
 
+  it('parses DHL Retoure Online label-free/box-free QR payloads', () => {
+    const payload =
+      'RON|233049989333||DHL RETOURE|A|AMAZON Rücksendezentrum||AMAZONSTRASSE 300|86836|GRABEN|Deutschland|' +
+      'Amazon - Customer Returns||Breslauer Str. 220|01458|Ottendorf-Okrilla|Deutschland|||LFBFAMZ|01458120220336|' +
+      '233049989333|220127|DGHZn6rlRRMA|5';
+
+    expect(registry.detect(payload)).toEqual({
+      carrierId: 'dhl',
+      trackingCode: '233049989333',
+      barcodeType: 'qr',
+      shopName: 'AMAZON Rücksendezentrum',
+      returnDeadline: '2027-01-22',
+      description: 'Label-free / box-free · Ref: DGHZn6rlRRMA',
+    });
+  });
+
+  it('parses standard DHL Retoure Online QR payloads without label-free/box-free flag', () => {
+    const payload =
+      'RON|236239736679||DHL RETOURE|A|Zalando SE ||.|17240|Neustrelitz|Deutschland|' +
+      'Zalando SE ||.|17240|Neustrelitz|Deutschland||||17240111000338|236239736679|270127|1040980420495567|9';
+
+    expect(registry.detect(payload)).toEqual({
+      carrierId: 'dhl',
+      trackingCode: '236239736679',
+      barcodeType: 'qr',
+      shopName: 'Zalando SE',
+      returnDeadline: '2027-01-27',
+      description: 'Ref: 1040980420495567',
+    });
+  });
+
+  it('ignores invalid dates and rejects malformed RON payloads', () => {
+    const badDate =
+      'RON|233041614891||DHL RETOURE|A|AMAZON Rücksendezentrum||||||||||||||LFBFAMZ||233041614891|310227|DRVCxWrrRRMA|5';
+    expect(registry.detect(badDate)).toEqual({
+      carrierId: 'dhl',
+      trackingCode: '233041614891',
+      barcodeType: 'qr',
+      shopName: 'AMAZON Rücksendezentrum',
+      description: 'Label-free / box-free · Ref: DRVCxWrrRRMA',
+    });
+
+    expect(registry.detect('RON|NOTACODE||DHL RETOURE|A|Shop')).toBeUndefined();
+    expect(registry.detect('RON|233041614891||OTHER CARRIER|A|Shop')).toBeUndefined();
+  });
+
   it.each([
     [
       'dhl',
