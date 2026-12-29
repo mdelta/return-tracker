@@ -2,6 +2,11 @@
   <ion-header>
     <ion-toolbar>
       <ion-title>{{ t('app.title') }}</ion-title>
+      <ion-buttons slot="end">
+        <ion-button routerLink="/settings" [attr.aria-label]="t('settings.title')">
+          <ion-icon slot="icon-only" name="settings-outline"></ion-icon>
+        </ion-button>
+      </ion-buttons>
     </ion-toolbar>
     <ion-toolbar>
       <ion-segment [value]="tab()" (ionChange)="onTabChange($event.detail.value)">
@@ -53,8 +58,20 @@
     </div>
     } @else {
     <ion-list>
-      @for (item of items(); track item.id) {
-      <ion-item [routerLink]="['/returns', item.id]" button detail>
+      @for (item of items(); track item.id) { @let appearance = carrierAppearance(item.carrierId); @let imageSrc =
+      appearance.imageId | carrierImageUrl | async;
+      <ion-item
+        [routerLink]="['/returns', item.id]"
+        button
+        detail
+        [class.has-carrier-ribbon]="!imageSrc"
+        [style.--carrier-ribbon-color]="appearance.color"
+      >
+        @if (imageSrc) {
+        <div slot="start" class="carrier-image">
+          <img [src]="imageSrc" [alt]="t('carriers.' + item.carrierId)" />
+        </div>
+        }
         <ion-label>
           <h2>{{ item.shopName }}</h2>
           <p class="code">{{ item.trackingCode }}</p>

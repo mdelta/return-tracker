@@ -18,6 +18,10 @@ export const routes: Routes = [
     loadComponent: () => import('./ui/pages/return-edit/return-edit.page').then((m) => m.ReturnEditPage),
   },
   {
+    path: 'settings',
+    loadComponent: () => import('./ui/pages/settings/settings.page').then((m) => m.SettingsPage),
+  },
+  {
     path: '**',
     redirectTo: '',
   },

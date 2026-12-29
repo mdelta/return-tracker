@@ -7,6 +7,7 @@ export interface CarrierDefinition {
   readonly id: string;
   readonly region: CarrierRegion;
   readonly apiCapability: CarrierApiCapability;
+  readonly defaultColor: string;
   buildTrackingUrl(trackingCode: string): string | undefined;
   matchesCode(trackingCode: string): boolean;
   extractFromUrl?(url: URL): string | undefined;

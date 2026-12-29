@@ -54,11 +54,26 @@ test('manual return lifecycle: create, list, filter, status, archive, unarchive,
   await expect(detailPage.getByText('Zalando DE')).toBeVisible();
   await expect(detailPage.getByLabel('Present drop-off barcode')).toBeVisible();
 
-  // Navigate back to list and verify search, status filter, and one-tap tracking button
+  // Navigate back to list and verify carrier ribbon, search, status filter, and one-tap tracking button
   await page.goto('/');
   await expect(listPage.getByText('Zalando DE')).toBeVisible();
+  const dhlRow = listPage.locator('ion-list ion-item.has-carrier-ribbon', { hasText: 'Zalando DE' });
+  await expect(dhlRow).toHaveCSS('border-left-color', 'rgb(255, 204, 0)');
   await expect(listPage.locator('ion-badge', { hasText: 'Dropped off' })).toBeVisible();
   await expect(listPage.getByLabel('Open tracking')).toBeVisible();
+
+  // Customize DHL ribbon color in Settings and verify it updates on the list
+  await listPage.getByLabel('Settings').click();
+  const settingsPage = page.locator('app-settings');
+  await expect(settingsPage.getByText('Carrier ribbons & images')).toBeVisible();
+  await settingsPage.locator('ion-item', { hasText: 'DHL Paket / Retoure' }).click();
+  const appearanceModal = page.locator('app-carrier-appearance-modal');
+  await expect(appearanceModal).toBeVisible();
+  await appearanceModal.getByRole('button', { name: '#DC0032' }).click();
+  await appearanceModal.getByLabel('Close').click();
+  await expect(appearanceModal).toBeHidden();
+  await settingsPage.locator('ion-back-button').click();
+  await expect(dhlRow).toHaveCSS('border-left-color', 'rgb(220, 0, 50)');
 
   await listPage.locator('ion-searchbar input').fill('boots');
   await expect(listPage.getByText('Zalando DE')).toBeVisible();
