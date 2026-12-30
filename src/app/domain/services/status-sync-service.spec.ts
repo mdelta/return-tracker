@@ -1,5 +1,9 @@
 import type { ReturnItem } from '../model/return-item';
-import { CarrierStatusError, type CarrierStatusProvider } from '../ports/carrier-status-provider';
+import {
+  CarrierStatusError,
+  type CarrierStatusProvider,
+  type CarrierStatusResult,
+} from '../ports/carrier-status-provider';
 import type { ReturnRepository } from '../ports/return-repository';
 
 import { ReturnService } from './return-service';
@@ -153,7 +157,7 @@ describe('StatusSyncService', () => {
       isConfigured: vi.fn(async () => true),
       fetchStatus: vi.fn(
         () =>
-          new Promise((resolve) => {
+          new Promise<CarrierStatusResult>((resolve) => {
             releaseLookup = () =>
               resolve({
                 status: 'delivered',
@@ -190,7 +194,7 @@ describe('StatusSyncService', () => {
       isConfigured: vi.fn(async () => true),
       fetchStatus: vi.fn(
         () =>
-          new Promise((resolve) => {
+          new Promise<CarrierStatusResult>((resolve) => {
             releaseLookup = () =>
               resolve({
                 status: 'delivered',
