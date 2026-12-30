@@ -144,4 +144,85 @@ describe('StatusSyncService', () => {
     expect(summary).toEqual({ refreshed: 1, skipped: 1, failed: 0 });
     expect(dhlProvider.fetchStatus).toHaveBeenCalledTimes(1);
   });
+
+  it('preserves a concurrent refund saved while a carrier lookup is in flight', async () => {
+    let releaseLookup!: () => void;
+    const dhlProvider: CarrierStatusProvider = {
+      carrierId: 'dhl',
+      requiresApiKey: true,
+      isConfigured: vi.fn(async () => true),
+      fetchStatus: vi.fn(
+        () =>
+          new Promise((resolve) => {
+            releaseLookup = () =>
+              resolve({
+                status: 'delivered',
+                rawStatusText: 'Delivered',
+                checkedAt: '2026-12-30T12:15:00.000Z',
+              });
+          }),
+      ),
+    };
+    const { returnService, syncService } = createFixture([dhlProvider]);
+    const created = await returnService.create({
+      shopName: 'Zalando',
+      trackingCode: '00340434161094042557',
+      carrierId: 'dhl',
+      status: 'in_transit',
+    });
+
+    const pending = syncService.refreshOne(created.id);
+    await vi.waitFor(() => expect(releaseLookup).toBeDefined());
+    await returnService.setStatus(created.id, 'refunded');
+    releaseLookup();
+
+    const outcome = await pending;
+    expect(outcome?.updated).toBe(true);
+    expect(outcome?.item.status).toBe('refunded');
+    expect(outcome?.item.carrierStatusText).toBe('Delivered');
+  });
+
+  it('discards stale carrier result when tracking code changes during lookup', async () => {
+    let releaseLookup!: () => void;
+    const dhlProvider: CarrierStatusProvider = {
+      carrierId: 'dhl',
+      requiresApiKey: true,
+      isConfigured: vi.fn(async () => true),
+      fetchStatus: vi.fn(
+        () =>
+          new Promise((resolve) => {
+            releaseLookup = () =>
+              resolve({
+                status: 'delivered',
+                rawStatusText: 'Old shipment delivered',
+                checkedAt: '2026-12-30T12:15:00.000Z',
+              });
+          }),
+      ),
+    };
+    const { returnService, syncService } = createFixture([dhlProvider]);
+    const created = await returnService.create({
+      shopName: 'Zalando',
+      trackingCode: '00340434161094042557',
+      carrierId: 'dhl',
+      status: 'created',
+    });
+
+    const pending = syncService.refreshOne(created.id);
+    await vi.waitFor(() => expect(releaseLookup).toBeDefined());
+    await returnService.update(created.id, {
+      shopName: 'Zalando',
+      trackingCode: '233049989333',
+      carrierId: 'dhl',
+      status: 'created',
+    });
+    releaseLookup();
+
+    const outcome = await pending;
+    expect(outcome?.updated).toBe(false);
+    expect(outcome?.error).toBeUndefined();
+    const persisted = await returnService.get(created.id);
+    expect(persisted?.status).toBe('created');
+    expect(persisted?.carrierStatusText).toBeUndefined();
+  });
 });

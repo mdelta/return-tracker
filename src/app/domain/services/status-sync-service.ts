@@ -65,9 +65,11 @@ export class StatusSyncService {
       const outcome = await this.refreshItem(item);
       if (outcome.updated) {
         refreshed += 1;
-      } else {
+      } else if (outcome.error) {
         failed += 1;
         lastError = outcome.error;
+      } else {
+        skipped += 1;
       }
     }
 
@@ -90,9 +92,13 @@ export class StatusSyncService {
 
     try {
       const result = await provider.fetchStatus(item.trackingCode);
+      const latest = await this.returnService.get(item.id);
+      if (!latest || latest.carrierId !== item.carrierId || latest.trackingCode !== item.trackingCode) {
+        return { item: latest ?? item, updated: false };
+      }
       // Carriers do not know about shop refunds; keep 'refunded' while still recording carrier metadata.
-      const nextStatus = item.status === 'refunded' ? 'refunded' : result.status;
-      const updated = await this.returnService.setStatus(item.id, nextStatus, {
+      const nextStatus = latest.status === 'refunded' ? 'refunded' : result.status;
+      const updated = await this.returnService.setStatus(latest.id, nextStatus, {
         source: 'api',
         carrierStatusText: result.rawStatusText,
         checkedAt: result.checkedAt,
