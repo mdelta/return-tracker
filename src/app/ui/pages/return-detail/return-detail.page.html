@@ -57,9 +57,35 @@
           <ion-select-option [value]="status">{{ t('status.' + status) }}</ion-select-option>
           }
         </ion-select>
+        @if (canRefreshStatus()) {
+        <ion-button
+          slot="end"
+          fill="clear"
+          [disabled]="refreshing()"
+          [attr.aria-label]="t('tracking.refresh')"
+          (click)="refreshStatus()"
+        >
+          @if (refreshing()) {
+          <ion-spinner slot="icon-only" name="crescent"></ion-spinner>
+          } @else {
+          <ion-icon slot="icon-only" name="refresh-outline"></ion-icon>
+          }
+        </ion-button>
+        }
       </ion-item>
 
-      @if (current.description) {
+      @if (current.carrierStatusText || current.lastCheckedAt) {
+      <ion-item>
+        <ion-label>
+          <p>{{ current.statusSource === 'api' ? t('tracking.sourceApi') : t('tracking.sourceManual') }}</p>
+          @if (current.carrierStatusText) {
+          <h3>{{ current.carrierStatusText }}</h3>
+          } @if (current.lastCheckedAt; as checkedAt) {
+          <p>{{ t('tracking.lastChecked', { time: formatCheckedAt(checkedAt) }) }}</p>
+          }
+        </ion-label>
+      </ion-item>
+      } @if (current.description) {
       <ion-item>
         <ion-label>
           <p>{{ t('detail.description') }}</p>

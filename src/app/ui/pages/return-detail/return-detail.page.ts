@@ -17,6 +17,7 @@ import {
   IonNote,
   IonSelect,
   IonSelectOption,
+  IonSpinner,
   IonTitle,
   IonToolbar,
   ModalController,
@@ -32,6 +33,7 @@ import {
   createOutline,
   imageOutline,
   openOutline,
+  refreshOutline,
   trashOutline,
 } from 'ionicons/icons';
 
@@ -41,6 +43,7 @@ import { barcodeValueOf } from '../../../domain/services/barcode-value';
 import { CarrierRegistry } from '../../../domain/services/carrier-registry';
 import { PhotoService } from '../../../domain/services/photo-service';
 import { ReturnService } from '../../../domain/services/return-service';
+import { StatusSyncService } from '../../../domain/services/status-sync-service';
 import { EXTERNAL_LAUNCHER } from '../../../infrastructure/providers';
 import { BarcodeViewComponent } from '../../components/barcode-view/barcode-view.component';
 import { PhotoViewerComponent } from '../../components/photo-viewer/photo-viewer.component';
@@ -66,6 +69,7 @@ import { PhotoUrlPipe, PhotoUrls } from '../../photos/photo-url.pipe';
     IonNote,
     IonSelect,
     IonSelectOption,
+    IonSpinner,
     IonTitle,
     IonToolbar,
     PhotoUrlPipe,
@@ -75,6 +79,7 @@ import { PhotoUrlPipe, PhotoUrls } from '../../photos/photo-url.pipe';
 })
 export class ReturnDetailPage implements ViewWillEnter {
   private readonly returnService = inject(ReturnService);
+  private readonly statusSync = inject(StatusSyncService);
   private readonly photoService = inject(PhotoService);
   private readonly photoUrls = inject(PhotoUrls);
   private readonly carrierRegistry = inject(CarrierRegistry);
@@ -90,17 +95,36 @@ export class ReturnDetailPage implements ViewWillEnter {
   readonly statuses = RETURN_STATUSES;
   readonly item = signal<ReturnItem | undefined>(undefined);
   readonly loaded = signal(false);
+  readonly refreshing = signal(false);
   readonly trackingUrl = computed(() => {
     const current = this.item();
     return current ? this.carrierRegistry.resolveTrackingUrl(current) : undefined;
+  });
+  readonly canRefreshStatus = computed(() => {
+    const current = this.item();
+    return current ? this.statusSync.canTrack(current.carrierId) : false;
   });
 
   barcodeValue(item: ReturnItem): string {
     return barcodeValueOf(item);
   }
 
+  formatCheckedAt(iso: string): string {
+    const date = new Date(iso);
+    return Number.isNaN(date.getTime()) ? iso : date.toLocaleString();
+  }
+
   constructor() {
-    addIcons({ archiveOutline, cameraOutline, copyOutline, createOutline, imageOutline, openOutline, trashOutline });
+    addIcons({
+      archiveOutline,
+      cameraOutline,
+      copyOutline,
+      createOutline,
+      imageOutline,
+      openOutline,
+      refreshOutline,
+      trashOutline,
+    });
   }
 
   ionViewWillEnter(): void {
@@ -134,6 +158,29 @@ export class ReturnDetailPage implements ViewWillEnter {
     }
     const updated = await this.returnService.setStatus(current.id, status);
     this.item.set(updated);
+  }
+
+  async refreshStatus(): Promise<void> {
+    const current = this.item();
+    if (!current || this.refreshing()) {
+      return;
+    }
+    this.refreshing.set(true);
+    try {
+      const outcome = await this.statusSync.refreshOne(current.id);
+      if (!outcome) {
+        return;
+      }
+      this.item.set(outcome.item);
+      const key = outcome.updated ? 'tracking.updated' : `tracking.errors.${outcome.error ?? 'network'}`;
+      const toast = await this.toastController.create({
+        message: this.transloco.translate(key),
+        duration: 2800,
+      });
+      await toast.present();
+    } finally {
+      this.refreshing.set(false);
+    }
   }
 
   async toggleArchived(): Promise<void> {

@@ -22,6 +22,10 @@ export const routes: Routes = [
     loadComponent: () => import('./ui/pages/settings/settings.page').then((m) => m.SettingsPage),
   },
   {
+    path: 'settings/carriers',
+    loadComponent: () => import('./ui/pages/carrier-settings/carrier-settings.page').then((m) => m.CarrierSettingsPage),
+  },
+  {
     path: '**',
     redirectTo: '',
   },

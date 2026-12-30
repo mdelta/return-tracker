@@ -14,6 +14,8 @@ import {
   IonLabel,
   IonList,
   IonNote,
+  IonRefresher,
+  IonRefresherContent,
   IonSearchbar,
   IonSegment,
   IonSegmentButton,
@@ -21,9 +23,11 @@ import {
   IonSelectOption,
   IonTitle,
   IonToolbar,
+  type RefresherCustomEvent,
+  ToastController,
   type ViewWillEnter,
 } from '@ionic/angular';
-import { TranslocoDirective } from '@jsverse/transloco';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { addIcons } from 'ionicons';
 import { add, openOutline, settingsOutline } from 'ionicons/icons';
 
@@ -32,6 +36,7 @@ import { RETURN_STATUSES, type ReturnItem, type ReturnStatus } from '../../../do
 import { CarrierAppearanceService } from '../../../domain/services/carrier-appearance-service';
 import { CarrierRegistry } from '../../../domain/services/carrier-registry';
 import { ReturnService } from '../../../domain/services/return-service';
+import { StatusSyncService } from '../../../domain/services/status-sync-service';
 import { EXTERNAL_LAUNCHER } from '../../../infrastructure/providers';
 import { IntakeFlowService } from '../../intake/intake-flow.service';
 import { CarrierImageUrlPipe } from '../../photos/carrier-image-url.pipe';
@@ -55,6 +60,8 @@ import { CarrierImageUrlPipe } from '../../photos/carrier-image-url.pipe';
     IonLabel,
     IonList,
     IonNote,
+    IonRefresher,
+    IonRefresherContent,
     IonSearchbar,
     IonSegment,
     IonSegmentButton,
@@ -68,10 +75,13 @@ import { CarrierImageUrlPipe } from '../../photos/carrier-image-url.pipe';
 })
 export class ReturnListPage implements ViewWillEnter {
   private readonly returnService = inject(ReturnService);
+  private readonly statusSync = inject(StatusSyncService);
   private readonly carrierRegistry = inject(CarrierRegistry);
   private readonly carrierAppearanceService = inject(CarrierAppearanceService);
   private readonly launcher = inject(EXTERNAL_LAUNCHER);
   private readonly intakeFlow = inject(IntakeFlowService);
+  private readonly toastController = inject(ToastController);
+  private readonly transloco = inject(TranslocoService);
 
   readonly statuses = RETURN_STATUSES;
   readonly items = signal<ReturnItem[]>([]);
@@ -144,6 +154,29 @@ export class ReturnListPage implements ViewWillEnter {
       defaultColor,
       isCustomColor: false,
     };
+  }
+
+  async onPullRefresh(event: RefresherCustomEvent): Promise<void> {
+    try {
+      if (this.tab() === 'active') {
+        const summary = await this.statusSync.refreshAllActive();
+        await this.load();
+        if (summary.refreshed > 0) {
+          await this.showToast(this.transloco.translate('tracking.batchUpdated', { count: summary.refreshed }));
+        } else if (summary.failed > 0 && summary.lastError) {
+          await this.showToast(this.transloco.translate(`tracking.errors.${summary.lastError}`));
+        }
+      } else {
+        await this.load();
+      }
+    } finally {
+      await event.target.complete();
+    }
+  }
+
+  private async showToast(message: string): Promise<void> {
+    const toast = await this.toastController.create({ message, duration: 2500 });
+    await toast.present();
   }
 
   private async load(): Promise<void> {

@@ -35,6 +35,7 @@ test('manual return lifecycle: create, list, filter, status, archive, unarchive,
   await expect(detailPage.getByText('Winter boots')).toBeVisible();
   await expect(detailPage.getByText('89.50 EUR')).toBeVisible();
   await expect(detailPage.getByLabel('Copy tracking code')).toBeVisible();
+  await expect(detailPage.getByLabel('Refresh status')).toBeVisible();
   await expect(detailPage.getByRole('button', { name: 'Open tracking page' })).toBeVisible();
 
   // Change status on detail page
@@ -62,16 +63,37 @@ test('manual return lifecycle: create, list, filter, status, archive, unarchive,
   await expect(listPage.locator('ion-badge', { hasText: 'Dropped off' })).toBeVisible();
   await expect(listPage.getByLabel('Open tracking')).toBeVisible();
 
-  // Customize DHL ribbon color in Settings and verify it updates on the list
+  // Switch theme in Settings, then navigate to Settings → Carriers to customize DHL ribbon and API key
   await listPage.getByLabel('Settings').click();
   const settingsPage = page.locator('app-settings');
-  await expect(settingsPage.getByText('Carrier ribbons & images')).toBeVisible();
-  await settingsPage.locator('ion-item', { hasText: 'DHL Paket / Retoure' }).click();
+  await expect(settingsPage.getByText('Appearance')).toBeVisible();
+  await settingsPage.locator('ion-select').click();
+  await page.getByRole('radio', { name: 'Dark' }).click();
+  await expect(page.locator('ion-popover')).toBeHidden();
+  await expect(page.locator('html')).toHaveClass(/ion-palette-dark/);
+  await settingsPage.locator('ion-select').click();
+  await page.getByRole('radio', { name: 'Light' }).click();
+  await expect(page.locator('ion-popover')).toBeHidden();
+  await expect(page.locator('html')).not.toHaveClass(/ion-palette-dark/);
+
+  await settingsPage.locator('ion-item', { hasText: 'Carriers' }).click();
+  const carrierSettingsPage = page.locator('app-carrier-settings');
+  await expect(carrierSettingsPage.getByText('Carrier ribbons & images')).toBeVisible();
+  await carrierSettingsPage.locator('ion-item[button]', { hasText: 'DHL Paket / Retoure' }).click();
   const appearanceModal = page.locator('app-carrier-appearance-modal');
   await expect(appearanceModal).toBeVisible();
   await appearanceModal.getByRole('button', { name: '#DC0032' }).click();
   await appearanceModal.getByLabel('Close').click();
   await expect(appearanceModal).toBeHidden();
+
+  await carrierSettingsPage.locator('ion-input input').fill('test-dhl-key');
+  await carrierSettingsPage.getByRole('button', { name: 'Save' }).click();
+  await expect(carrierSettingsPage.getByText('Configured locally')).toBeVisible();
+  await carrierSettingsPage.getByRole('button', { name: 'Clear' }).click();
+  await expect(carrierSettingsPage.getByText('Not configured')).toBeVisible();
+
+  await carrierSettingsPage.locator('ion-back-button').click();
+  await expect(settingsPage.getByText('Appearance')).toBeVisible();
   await settingsPage.locator('ion-back-button').click();
   await expect(dhlRow).toHaveCSS('border-left-color', 'rgb(220, 0, 50)');
 

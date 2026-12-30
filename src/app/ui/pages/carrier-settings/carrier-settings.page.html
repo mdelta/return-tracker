@@ -1,0 +1,71 @@
+<ng-container *transloco="let t">
+  <ion-header>
+    <ion-toolbar>
+      <ion-buttons slot="start">
+        <ion-back-button defaultHref="/settings"></ion-back-button>
+      </ion-buttons>
+      <ion-title>{{ t('settings.carriers.title') }}</ion-title>
+    </ion-toolbar>
+  </ion-header>
+
+  <ion-content>
+    <ion-list>
+      <ion-list-header>
+        <ion-note>{{ t('settings.carriers.sectionTitle') }}</ion-note>
+      </ion-list-header>
+
+      @for (carrier of carriers(); track carrier.carrierId) { @let imageSrc = carrier.imageId | carrierImageUrl | async;
+      <ion-item button detail (click)="editCarrier(carrier)">
+        @if (imageSrc) {
+        <div slot="start" class="carrier-preview-image">
+          <img [src]="imageSrc" [alt]="t('carriers.' + carrier.carrierId)" />
+        </div>
+        } @else {
+        <div slot="start" class="carrier-preview-swatch" [style.background-color]="carrier.color"></div>
+        }
+        <ion-label>
+          <h2>{{ t('carriers.' + carrier.carrierId) }}</h2>
+          <p>@if (carrier.imageId) { {{ t('settings.carriers.usingCustomImage') }} } @else { {{ carrier.color }} }</p>
+        </ion-label>
+      </ion-item>
+      }
+    </ion-list>
+
+    @if (apiCarriers.length > 0) {
+    <ion-list>
+      <ion-list-header>
+        <ion-note>{{ t('settings.carriers.apiSectionTitle') }}</ion-note>
+      </ion-list-header>
+
+      <p class="api-hint ion-padding-horizontal">{{ t('settings.carriers.apiHint') }}</p>
+
+      @for (carrier of apiCarriers; track carrier.id) {
+      <ion-item>
+        <ion-input
+          type="password"
+          labelPlacement="stacked"
+          [label]="t('settings.carriers.apiKeyLabel', { carrier: t('carriers.' + carrier.id) })"
+          [placeholder]="t('settings.carriers.apiKeyPlaceholder')"
+          [value]="apiKeyDrafts()[carrier.id] ?? ''"
+          (ionInput)="onApiKeyInput(carrier.id, $event.detail.value)"
+        ></ion-input>
+      </ion-item>
+      <div class="api-actions ion-padding-horizontal">
+        <ion-note>
+          {{ configuredKeys().has(carrier.id) ? t('settings.carriers.apiKeyConfigured') :
+          t('settings.carriers.apiKeyNotConfigured') }}
+        </ion-note>
+        <div class="api-buttons">
+          @if (configuredKeys().has(carrier.id)) {
+          <ion-button fill="outline" color="danger" size="small" (click)="clearApiKey(carrier.id)">
+            {{ t('settings.carriers.clearApiKey') }}
+          </ion-button>
+          }
+          <ion-button size="small" (click)="saveApiKey(carrier.id)">{{ t('common.save') }}</ion-button>
+        </div>
+      </div>
+      }
+    </ion-list>
+    }
+  </ion-content>
+</ng-container>

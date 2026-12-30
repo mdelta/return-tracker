@@ -14,8 +14,8 @@
 @import '@ionic/angular/css/text-transformation.css';
 @import '@ionic/angular/css/flex-utils.css';
 
-/* System dark mode (ADR-0008); theme toggle follows in Step 9. */
-@import '@ionic/angular/css/palettes/dark.system.css';
+/* Class-controlled dark mode (ADR-0008), toggled by ThemeService via `ion-palette-dark`. */
+@import '@ionic/angular/css/palettes/dark.class.css';
 
 /* Keep content and floating buttons above the navigation bar with edge-to-edge. */
 ion-content::part(scroll) {

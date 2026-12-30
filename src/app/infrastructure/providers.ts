@@ -1,16 +1,18 @@
 import { DOCUMENT } from '@angular/common';
 import { type EnvironmentProviders, InjectionToken, inject, makeEnvironmentProviders } from '@angular/core';
 import { Camera } from '@capacitor/camera';
-import { Capacitor, registerPlugin } from '@capacitor/core';
+import { Capacitor, CapacitorHttp, registerPlugin } from '@capacitor/core';
 import { Filesystem } from '@capacitor/filesystem';
 import { Preferences } from '@capacitor/preferences';
 import { KeepAwake } from '@capacitor-community/keep-awake';
 import { BarcodeScanner as MlKitBarcodeScannerPlugin } from '@capacitor-mlkit/barcode-scanning';
 import { FilePicker } from '@capawesome/capacitor-file-picker';
 
+import type { AppSettingsStore } from '../domain/ports/app-settings-store';
 import type { BarcodeRenderer } from '../domain/ports/barcode-renderer';
 import type { BarcodeScanner } from '../domain/ports/barcode-scanner';
 import type { CarrierAppearanceStore } from '../domain/ports/carrier-appearance-store';
+import type { CarrierStatusProvider } from '../domain/ports/carrier-status-provider';
 import type { ExternalLauncher } from '../domain/ports/external-launcher';
 import type { ImageProcessor } from '../domain/ports/image-processor';
 import type { PhotoSource } from '../domain/ports/photo-source';
@@ -23,14 +25,17 @@ import { CarrierAppearanceService } from '../domain/services/carrier-appearance-
 import { CarrierRegistry } from '../domain/services/carrier-registry';
 import { PhotoService } from '../domain/services/photo-service';
 import { ReturnService } from '../domain/services/return-service';
+import { StatusSyncService } from '../domain/services/status-sync-service';
 
 import { BwipBarcodeRenderer } from './barcode/bwip-barcode-renderer';
 import { MlKitBarcodeScanner } from './barcode/mlkit-barcode-scanner';
 import { CapacitorExternalLauncher } from './browser/capacitor-external-launcher';
+import { DhlStatusProvider } from './carriers/dhl-status-provider';
 import { type BrightnessPlugin, CapacitorPresentationMode } from './display/capacitor-presentation-mode';
 import { CanvasImageProcessor } from './photos/canvas-image-processor';
 import { CapacitorPhotoSource } from './photos/capacitor-photo-source';
 import { FilesystemPhotoStore } from './photos/filesystem-photo-store';
+import { PreferencesAppSettingsStore } from './settings/preferences-app-settings-store';
 import { PreferencesCarrierAppearanceStore } from './settings/preferences-carrier-appearance-store';
 import { CapacitorShareIntake, type ShareIntentPlugin } from './share/capacitor-share-intake';
 import { CapacitorSqlDatabase } from './sqlite/capacitor-sql-database';
@@ -51,6 +56,8 @@ export const SHARE_INTAKE = new InjectionToken<ShareIntake>('ShareIntake');
 export const PHOTO_STORE = new InjectionToken<PhotoStore>('PhotoStore');
 export const CARRIER_IMAGE_STORE = new InjectionToken<PhotoStore>('CarrierImageStore');
 export const CARRIER_APPEARANCE_STORE = new InjectionToken<CarrierAppearanceStore>('CarrierAppearanceStore');
+export const APP_SETTINGS_STORE = new InjectionToken<AppSettingsStore>('AppSettingsStore');
+export const CARRIER_STATUS_PROVIDERS = new InjectionToken<readonly CarrierStatusProvider[]>('CarrierStatusProviders');
 export const PHOTO_SOURCE = new InjectionToken<PhotoSource>('PhotoSource');
 export const IMAGE_PROCESSOR = new InjectionToken<ImageProcessor>('ImageProcessor');
 
@@ -79,6 +86,18 @@ export function provideReturnStorage(): EnvironmentProviders {
     {
       provide: CARRIER_APPEARANCE_STORE,
       useFactory: () => new PreferencesCarrierAppearanceStore(Preferences),
+    },
+    {
+      provide: APP_SETTINGS_STORE,
+      useFactory: () => new PreferencesAppSettingsStore(Preferences, Filesystem),
+    },
+    {
+      provide: CARRIER_STATUS_PROVIDERS,
+      useFactory: () => [new DhlStatusProvider(inject(APP_SETTINGS_STORE), CapacitorHttp, new SystemClock())],
+    },
+    {
+      provide: StatusSyncService,
+      useFactory: () => new StatusSyncService(inject(ReturnService), inject(CARRIER_STATUS_PROVIDERS)),
     },
     {
       provide: PHOTO_SOURCE,

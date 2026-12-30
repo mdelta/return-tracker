@@ -1,73 +1,62 @@
-import { AsyncPipe } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import {
   IonBackButton,
   IonButtons,
   IonContent,
   IonHeader,
+  IonIcon,
   IonItem,
   IonLabel,
   IonList,
   IonListHeader,
   IonNote,
+  IonSelect,
+  IonSelectOption,
   IonTitle,
   IonToolbar,
-  ModalController,
-  type ViewWillEnter,
 } from '@ionic/angular';
 import { TranslocoDirective } from '@jsverse/transloco';
+import { addIcons } from 'ionicons';
+import { colorPaletteOutline, contrastOutline } from 'ionicons/icons';
 
-import type { ResolvedCarrierAppearance } from '../../../domain/model/carrier-appearance';
-import { CarrierAppearanceService } from '../../../domain/services/carrier-appearance-service';
-import { CarrierAppearanceModalComponent } from '../../components/carrier-appearance-modal/carrier-appearance-modal.component';
-import { CarrierImageUrlPipe } from '../../photos/carrier-image-url.pipe';
+import { THEMES, type Theme } from '../../../domain/model/app-settings';
+import { ThemeService } from '../../theme.service';
 
 @Component({
   selector: 'app-settings',
   templateUrl: './settings.page.html',
   styleUrl: './settings.page.scss',
   imports: [
-    AsyncPipe,
-    CarrierImageUrlPipe,
     IonBackButton,
     IonButtons,
     IonContent,
     IonHeader,
+    IonIcon,
     IonItem,
     IonLabel,
     IonList,
     IonListHeader,
     IonNote,
+    IonSelect,
+    IonSelectOption,
     IonTitle,
     IonToolbar,
+    RouterLink,
     TranslocoDirective,
   ],
 })
-export class SettingsPage implements ViewWillEnter {
-  private readonly appearanceService = inject(CarrierAppearanceService);
-  private readonly modalController = inject(ModalController);
+export class SettingsPage {
+  private readonly themeService = inject(ThemeService);
 
-  readonly carriers = signal<ResolvedCarrierAppearance[]>([]);
+  readonly themes = THEMES;
+  readonly theme = this.themeService.theme;
 
   constructor() {
-    void this.load();
+    addIcons({ colorPaletteOutline, contrastOutline });
   }
 
-  ionViewWillEnter(): void {
-    void this.load();
-  }
-
-  async editCarrier(appearance: ResolvedCarrierAppearance): Promise<void> {
-    const modal = await this.modalController.create({
-      component: CarrierAppearanceModalComponent,
-      componentProps: { initialAppearance: appearance },
-    });
-    await modal.present();
-    await modal.onWillDismiss();
-    await this.load();
-  }
-
-  private async load(): Promise<void> {
-    this.carriers.set(await this.appearanceService.list());
+  async onThemeChange(value: Theme): Promise<void> {
+    await this.themeService.set(value);
   }
 }
