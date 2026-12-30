@@ -3,6 +3,7 @@ import { App } from '@capacitor/app';
 import { IonApp, IonRouterOutlet, Platform } from '@ionic/angular';
 
 import { IntakeFlowService } from './ui/intake/intake-flow.service';
+import { ThemeService } from './ui/theme.service';
 
 @Component({
   selector: 'app-root',
@@ -13,6 +14,7 @@ export class AppComponent {
   private readonly outlet = viewChild.required(IonRouterOutlet);
 
   constructor() {
+    void inject(ThemeService).init();
     inject(IntakeFlowService).initShareListener();
     const platform = inject(Platform);
     // Lowest priority: runs only when no page, overlay, or modal handled Android Back.

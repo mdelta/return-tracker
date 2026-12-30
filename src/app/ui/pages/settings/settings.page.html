@@ -11,24 +11,36 @@
   <ion-content>
     <ion-list>
       <ion-list-header>
-        <ion-note>{{ t('settings.carriers.sectionTitle') }}</ion-note>
+        <ion-note>{{ t('settings.appearance.sectionTitle') }}</ion-note>
       </ion-list-header>
 
-      @for (carrier of carriers(); track carrier.carrierId) { @let imageSrc = carrier.imageId | carrierImageUrl | async;
-      <ion-item button detail (click)="editCarrier(carrier)">
-        @if (imageSrc) {
-        <div slot="start" class="carrier-preview-image">
-          <img [src]="imageSrc" [alt]="t('carriers.' + carrier.carrierId)" />
-        </div>
-        } @else {
-        <div slot="start" class="carrier-preview-swatch" [style.background-color]="carrier.color"></div>
-        }
+      <ion-item>
+        <ion-icon slot="start" name="contrast-outline"></ion-icon>
+        <ion-select
+          [label]="t('settings.appearance.theme')"
+          interface="popover"
+          [value]="theme()"
+          (ionChange)="onThemeChange($event.detail.value)"
+        >
+          @for (option of themes; track option) {
+          <ion-select-option [value]="option">{{ t('settings.appearance.themes.' + option) }}</ion-select-option>
+          }
+        </ion-select>
+      </ion-item>
+    </ion-list>
+
+    <ion-list>
+      <ion-list-header>
+        <ion-note>{{ t('settings.carriers.title') }}</ion-note>
+      </ion-list-header>
+
+      <ion-item routerLink="/settings/carriers" button detail>
+        <ion-icon slot="start" name="color-palette-outline"></ion-icon>
         <ion-label>
-          <h2>{{ t('carriers.' + carrier.carrierId) }}</h2>
-          <p>@if (carrier.imageId) { {{ t('settings.carriers.usingCustomImage') }} } @else { {{ carrier.color }} }</p>
+          <h2>{{ t('settings.carriers.title') }}</h2>
+          <p>{{ t('settings.carriers.subtitle') }}</p>
         </ion-label>
       </ion-item>
-      }
     </ion-list>
   </ion-content>
 </ng-container>

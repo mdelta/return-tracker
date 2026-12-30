@@ -135,9 +135,36 @@
       "invalidBarcodeValue": "The code cannot be encoded with the selected barcode format."
     }
   },
+  "tracking": {
+    "refresh": "Refresh status",
+    "sourceApi": "Carrier API",
+    "sourceManual": "Manual",
+    "lastChecked": "Last checked: {{ time }}",
+    "updated": "Status updated from carrier.",
+    "batchUpdated": "Updated {{ count }} return(s).",
+    "errors": {
+      "missingApiKey": "Add your personal API key in Settings → Carriers to refresh status automatically.",
+      "unauthorized": "Carrier API key was rejected. Check your key in Settings → Carriers.",
+      "notFound": "No tracking information found for this code yet.",
+      "rateLimited": "Carrier API rate limit reached. Please try again later.",
+      "network": "Could not reach the carrier API. Your current status was kept.",
+      "unsupported": "Automatic status tracking is not available for this carrier."
+    }
+  },
   "settings": {
     "title": "Settings",
+    "appearance": {
+      "sectionTitle": "Appearance",
+      "theme": "Theme",
+      "themes": {
+        "system": "System default",
+        "light": "Light",
+        "dark": "Dark"
+      }
+    },
     "carriers": {
+      "title": "Carriers",
+      "subtitle": "Ribbons, custom images & tracking API keys",
       "sectionTitle": "Carrier ribbons & images",
       "preview": "List preview",
       "sampleShop": "Example shop",
@@ -150,7 +177,16 @@
       "replaceImage": "Replace image",
       "removeImage": "Remove image",
       "usingCustomImage": "Custom image",
-      "imageFailed": "Could not set carrier image."
+      "imageFailed": "Could not set carrier image.",
+      "apiSectionTitle": "Automatic status tracking",
+      "apiHint": "Optional personal API key stored locally on this device only (never shared or included in backups).",
+      "apiKeyLabel": "{{ carrier }} API key",
+      "apiKeyPlaceholder": "Paste your personal API key",
+      "apiKeyConfigured": "Configured locally",
+      "apiKeyNotConfigured": "Not configured",
+      "clearApiKey": "Clear",
+      "apiKeySaved": "API key saved.",
+      "apiKeyCleared": "API key removed."
     }
   }
 }

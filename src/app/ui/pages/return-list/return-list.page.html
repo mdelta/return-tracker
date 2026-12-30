@@ -29,6 +29,10 @@
   </ion-header>
 
   <ion-content>
+    <ion-refresher slot="fixed" (ionRefresh)="onPullRefresh($event)">
+      <ion-refresher-content></ion-refresher-content>
+    </ion-refresher>
+
     <ion-item lines="full">
       <ion-select
         [label]="t('list.statusFilter')"
