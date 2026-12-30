@@ -89,7 +89,7 @@ export function provideReturnStorage(): EnvironmentProviders {
     },
     {
       provide: APP_SETTINGS_STORE,
-      useFactory: () => new PreferencesAppSettingsStore(Preferences),
+      useFactory: () => new PreferencesAppSettingsStore(Preferences, Filesystem),
     },
     {
       provide: CARRIER_STATUS_PROVIDERS,

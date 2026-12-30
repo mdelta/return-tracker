@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <data-extraction-rules>
-    <!-- Exclude Capacitor Preferences (personal carrier API keys) from cloud backup and device transfer (ADR-0004). -->
+    <!-- Exclude local-only personal carrier API keys from cloud backup and device transfer while keeping appearance preferences backed up (ADR-0004, ADR-0007). -->
     <cloud-backup>
-        <exclude domain="sharedpref" path="CapacitorStorage.xml" />
+        <exclude domain="file" path="secrets/" />
     </cloud-backup>
     <device-transfer>
-        <exclude domain="sharedpref" path="CapacitorStorage.xml" />
+        <exclude domain="file" path="secrets/" />
     </device-transfer>
 </data-extraction-rules>
