@@ -179,4 +179,31 @@ describe('ReturnService', () => {
     const { service } = createService();
     await expect(service.setArchived('missing', true)).rejects.toThrowError(ReturnNotFoundError);
   });
+
+  it('clears cached carrier status metadata when tracking code or carrier changes', async () => {
+    const { service } = createService();
+    const created = await service.create({
+      trackingCode: '00340434161094042557',
+      carrierId: 'dhl',
+      shopName: 'Zalando',
+    });
+    const synced = await service.setStatus(created.id, 'in_transit', {
+      source: 'api',
+      carrierStatusText: 'Processed at parcel center',
+      checkedAt: '2026-12-30T12:05:00.000Z',
+    });
+    expect(synced.statusSource).toBe('api');
+    expect(synced.carrierStatusText).toBe('Processed at parcel center');
+    expect(synced.lastCheckedAt).toBe('2026-12-30T12:05:00.000Z');
+
+    const edited = await service.update(created.id, {
+      trackingCode: '233049989333',
+      carrierId: 'dhl',
+      shopName: 'Zalando',
+      status: 'in_transit',
+    });
+    expect(edited.statusSource).toBe('manual');
+    expect(edited.carrierStatusText).toBeUndefined();
+    expect(edited.lastCheckedAt).toBeUndefined();
+  });
 });

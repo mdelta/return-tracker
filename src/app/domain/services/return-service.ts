@@ -84,12 +84,16 @@ export class ReturnService {
     const normalized = validateAndNormalize(draft);
     const status = draft.status ?? existing.status;
     const statusChanged = status !== existing.status;
+    const trackingChanged =
+      normalized.trackingCode !== existing.trackingCode || normalized.carrierId !== existing.carrierId;
+    const clearCarrierStatus = statusChanged || trackingChanged;
     const updated: ReturnItem = {
       ...existing,
       ...normalized,
       status,
-      statusSource: statusChanged ? 'manual' : existing.statusSource,
-      carrierStatusText: statusChanged ? undefined : existing.carrierStatusText,
+      statusSource: clearCarrierStatus ? 'manual' : existing.statusSource,
+      carrierStatusText: clearCarrierStatus ? undefined : existing.carrierStatusText,
+      lastCheckedAt: trackingChanged ? undefined : existing.lastCheckedAt,
       archived: draft.archived ?? existing.archived,
       photos: draft.photos !== undefined ? normalizePhotos(id, draft.photos) : existing.photos,
       updatedAt: this.clock.now(),
